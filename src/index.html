@@ -1,0 +1,3482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#060a08" />
+  <title>心象卡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink-deep: #060a08;
+      --ink-base: #09100c;
+      --ink-surface: rgba(16, 26, 20, 0.88);
+      --ink-surface-soft: rgba(20, 33, 25, 0.74);
+      --jade-deep: #2b4232;
+      --jade-main: #4d6b4f;
+      --jade-light: #5f8263;
+      --jade-pale: #8eb092;
+      --seal-red: #b23a2e;
+      --seal-red-dark: #88261c;
+      --gold-line: rgba(208, 185, 134, 0.56);
+      --gold-soft: rgba(208, 185, 134, 0.28);
+      --gold-bright: #e4d4a8;
+      --ivory-title: #f1e8d2;
+      --ivory-text: #e3decb;
+      --ivory-muted: #9caa98;
+      --ivory-dim: #798977;
+
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background-color: #030604;
+      color: var(--ivory-text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100dvh;
+      background:
+        radial-gradient(ellipse 90% 70% at 50% 45%, rgba(28, 46, 34, 0.35), transparent 70%),
+        #030604;
+    }
+
+    /* 9:16 mobile-first stage */
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      background-color: var(--ink-deep);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        padding: 16px 0;
+        align-items: center;
+      }
+      .stage {
+        min-height: min(860px, calc(100dvh - 32px));
+        height: min(860px, calc(100dvh - 32px));
+        border-radius: 26px;
+        border: 1px solid rgba(208, 185, 134, 0.14);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(77, 107, 79, 0.12);
+      }
+    }
+
+    /* Static atmospheric ink + feathered jade mist backdrop (静止停帧) */
+    .bg-atmosphere {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 68% 36% at 50% 46%, rgba(95, 130, 99, 0.32) 0%, rgba(77, 107, 79, 0.14) 42%, transparent 74%),
+        radial-gradient(ellipse 95% 42% at 50% 96%, rgba(77, 107, 79, 0.22) 0%, transparent 70%),
+        radial-gradient(circle at 76% 18%, rgba(208, 185, 134, 0.06) 0%, transparent 45%),
+        linear-gradient(180deg, #050907 0%, #09120d 48%, #060b08 100%);
+    }
+
+    .bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Screen container & view switching (transform + opacity only) */
+    .views-shell {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr;
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .view {
+      grid-area: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        20px
+        max(18px, env(safe-area-inset-bottom));
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      visibility: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      transition:
+        opacity 260ms var(--ease-apple),
+        transform 300ms var(--ease-apple),
+        visibility 0s linear 300ms;
+    }
+
+    .view::-webkit-scrollbar {
+      display: none;
+    }
+
+    .view.is-active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      visibility: visible;
+      transition:
+        opacity 280ms var(--ease-apple),
+        transform 320ms var(--ease-apple),
+        visibility 0s linear 0s;
+    }
+
+    /* Optional vertical red seal styling (unused when hidden) */
+    .seal {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(165deg, #be4336 0%, var(--seal-red) 58%, #9b2e23 100%);
+      color: #f5ebd6;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      line-height: 1.08;
+      border-radius: 4px;
+      border: 1px solid rgba(246, 224, 198, 0.24);
+      box-shadow:
+        inset 0 0 0 1.5px rgba(100, 22, 14, 0.42),
+        0 3px 10px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .seal--hero {
+      width: 24px;
+      padding: 4px 0 5px;
+      font-size: 13px;
+    }
+
+    .seal--compact {
+      width: 19px;
+      padding: 3px 0 3px;
+      font-size: 10.5px;
+      border-radius: 3px;
+    }
+
+    /* Gold hairline + 4-point star ornament matching demo */
+    .gold-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 240px;
+      margin: 0 auto;
+      gap: 10px;
+      opacity: 0.85;
+    }
+
+    .gold-divider::before,
+    .gold-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+    }
+
+    .gold-divider::before {
+      background: linear-gradient(90deg, transparent 0%, rgba(212, 189, 138, 0.65) 100%);
+    }
+
+    .gold-divider::after {
+      background: linear-gradient(90deg, rgba(212, 189, 138, 0.65) 0%, transparent 100%);
+    }
+
+    .gold-divider__star {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    /* Compact header shared by Stage 2, Stage 3 & Deep Layer */
+    .compact-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2px;
+      margin-bottom: 10px;
+      min-height: 44px;
+      flex-shrink: 0;
+    }
+
+    .compact-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .compact-brand__title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: var(--ivory-title);
+      margin: 0;
+    }
+
+    .header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--ivory-muted);
+    }
+
+    .step-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(156, 170, 152, 0.26);
+      transition: transform 220ms var(--ease-apple), opacity 220ms var(--ease-apple);
+    }
+
+    .step-dot.is-current {
+      background: var(--gold-bright);
+      transform: scale(1.28);
+    }
+
+    .step-dot.is-done {
+      background: var(--jade-light);
+    }
+
+    /* Quiet inline action button (≥44px hit target) */
+    .btn-text-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: var(--ivory-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      border-radius: 999px;
+      transition: opacity 160ms ease, transform 160ms var(--ease-apple);
+    }
+
+    .btn-text-action:hover {
+      color: var(--ivory-title);
+    }
+
+    .btn-text-action:active {
+      transform: scale(0.96);
+    }
+
+    /* Primary jade-glass capsule button (backdrop-filter #1 of 3) */
+    .btn-jade {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-width: 214px;
+      height: 54px;
+      padding: 0 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(220, 200, 152, 0.56);
+      background: linear-gradient(
+        180deg,
+        rgba(104, 143, 108, 0.42) 0%,
+        rgba(64, 96, 68, 0.50) 52%,
+        rgba(38, 62, 43, 0.64) 100%
+      );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f3ecd9;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-indent: 0.22em;
+      cursor: pointer;
+      outline: none;
+      box-shadow:
+        inset 0 1px 0 rgba(244, 232, 198, 0.44),
+        inset 0 -1px 0 rgba(215, 196, 146, 0.34),
+        0 0 0 3px rgba(77, 107, 79, 0.16),
+        0 10px 28px rgba(0, 0, 0, 0.46),
+        0 0 24px rgba(95, 130, 99, 0.28);
+      transition: transform 160ms var(--ease-apple), opacity 160ms var(--ease-apple);
+      user-select: none;
+    }
+
+    .btn-jade::before,
+    .btn-jade::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 58%;
+      height: 1.5px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(252, 243, 212, 0.85) 50%, transparent 100%);
+    }
+
+    .btn-jade::before {
+      top: -1px;
+    }
+
+    .btn-jade::after {
+      bottom: -1px;
+      opacity: 0.7;
+    }
+
+    .btn-jade__tick {
+      width: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(226, 207, 160, 0.65));
+      flex-shrink: 0;
+    }
+
+    .btn-jade__tick--right {
+      background: linear-gradient(90deg, rgba(226, 207, 160, 0.65), transparent);
+    }
+
+    .btn-jade:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-jade:active {
+      transform: scale(0.97);
+    }
+
+    .btn-jade:disabled {
+      opacity: 0.48;
+      cursor: default;
+      transform: none;
+    }
+
+    /* Secondary subtle ink button (no backdrop-filter, ≥44px) */
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(156, 170, 152, 0.28);
+      background: var(--ink-surface);
+      color: var(--ivory-text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 160ms var(--ease-apple), opacity 160ms var(--ease-apple);
+    }
+
+    .btn-ghost:hover {
+      border-color: rgba(208, 185, 134, 0.46);
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.97);
+    }
+
+    /* ======================================================
+       STAGE 1: 抽卡页 (Visual anchor: demo-心象卡主界面.webp)
+       ====================================================== */
+    .view-draw {
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+      padding-top: max(38px, env(safe-area-inset-top));
+      padding-bottom: max(26px, env(safe-area-inset-bottom));
+    }
+
+    .draw-header {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hero-lockup {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(44px, 12.2vw, 56px);
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-indent: 0.16em;
+      line-height: 1.05;
+      background: linear-gradient(180deg, #f9f2dd 0%, #eadcb9 58%, #cfb98c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.65));
+      user-select: none;
+    }
+
+    /* 5-Card Fan Stage */
+    .fan-arena {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 270px;
+      max-height: 390px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0 4px;
+    }
+
+    .fan-glow {
+      position: absolute;
+      width: 460px;
+      height: 440px;
+      background:
+        radial-gradient(ellipse 40% 34% at 50% 44%, rgba(124, 168, 130, 0.28) 0%, rgba(77, 107, 79, 0.12) 42%, transparent 72%),
+        radial-gradient(ellipse 46% 14% at 50% 82%, rgba(172, 212, 174, 0.30) 0%, rgba(77, 107, 79, 0.10) 46%, transparent 74%);
+      pointer-events: none;
+    }
+
+    /* Flowing jade-gold aura that smoothly tracks hovered/touched card (transform + opacity only) */
+    .fan-aura-flow {
+      position: absolute;
+      width: 380px;
+      height: 440px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 38% 36% at 50% 48%, rgba(172, 218, 174, 0.54) 0%, rgba(104, 148, 108, 0.24) 36%, rgba(77, 107, 79, 0.06) 56%, transparent 70%),
+        radial-gradient(ellipse 24% 20% at 58% 36%, rgba(244, 224, 168, 0.36) 0%, rgba(212, 189, 138, 0.12) 42%, transparent 66%);
+      opacity: 0.92;
+      transform: translate3d(-2px, -18px, 0) rotate(-9deg) scale(1.06);
+      transition:
+        transform 360ms var(--ease-apple),
+        opacity 320ms var(--ease-apple);
+    }
+
+    .fan-aura-flow.is-tracking {
+      will-change: transform, opacity;
+    }
+
+    .fan-aura-flow.is-surging {
+      will-change: transform, opacity;
+      transform: translate3d(0px, -24px, 0) rotate(0deg) scale(1.42) !important;
+      opacity: 1;
+      transition:
+        transform 350ms var(--ease-apple),
+        opacity 240ms ease;
+    }
+
+    .fan-deck {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: pan-y;
+    }
+
+    .fan-card {
+      position: absolute;
+      width: clamp(106px, 29vw, 128px);
+      aspect-ratio: 560 / 912;
+      border: none;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 10px;
+      transform-origin: center 75%;
+      transition:
+        transform 280ms var(--ease-apple),
+        opacity 260ms var(--ease-apple);
+      outline: none;
+    }
+
+    .fan-card[data-idx="0"] {
+      z-index: 1;
+      transform: translate3d(-92px, 30px, 0) rotate(-24deg) scale(0.86);
+      opacity: 0.9;
+    }
+    .fan-card[data-idx="1"] {
+      z-index: 2;
+      transform: translate3d(-50px, 15px, 0) rotate(-11deg) scale(0.92);
+      opacity: 0.96;
+    }
+    .fan-card[data-idx="2"] {
+      z-index: 5;
+      transform: translate3d(-2px, -18px, 0) rotate(-9deg) scale(1.06);
+    }
+    .fan-card[data-idx="3"] {
+      z-index: 3;
+      transform: translate3d(48px, 18px, 0) rotate(12deg) scale(0.92);
+      opacity: 0.96;
+    }
+    .fan-card[data-idx="4"] {
+      z-index: 1;
+      transform: translate3d(90px, 34px, 0) rotate(24deg) scale(0.86);
+      opacity: 0.9;
+    }
+
+    /* Active hovered/touched card rises cleanly along its fan ray */
+    .fan-deck:not(.is-drawing) .fan-card.is-active-fan[data-idx="0"] {
+      transform: translate3d(-99px, 12px, 0) rotate(-25deg) scale(0.93);
+      z-index: 6;
+      opacity: 1;
+    }
+    .fan-deck:not(.is-drawing) .fan-card.is-active-fan[data-idx="1"] {
+      transform: translate3d(-55px, -3px, 0) rotate(-12deg) scale(0.99);
+      z-index: 6;
+      opacity: 1;
+    }
+    .fan-deck:not(.is-drawing) .fan-card.is-active-fan[data-idx="2"] {
+      transform: translate3d(-2px, -24px, 0) rotate(-8deg) scale(1.08);
+      z-index: 6;
+      opacity: 1;
+    }
+    .fan-deck:not(.is-drawing) .fan-card.is-active-fan[data-idx="3"] {
+      transform: translate3d(53px, 0px, 0) rotate(13deg) scale(0.99);
+      z-index: 6;
+      opacity: 1;
+    }
+    .fan-deck:not(.is-drawing) .fan-card.is-active-fan[data-idx="4"] {
+      transform: translate3d(97px, 16px, 0) rotate(25deg) scale(0.93);
+      z-index: 6;
+      opacity: 1;
+    }
+
+    .fan-card:focus-visible .card-back-face {
+      box-shadow: 0 0 0 2px var(--gold-bright), 0 14px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    .fan-deck.is-drawing .fan-card.is-dismissed {
+      opacity: 0;
+      transform: translate3d(0, 38px, 0) scale(0.84);
+      pointer-events: none;
+      transition:
+        transform 280ms var(--ease-apple),
+        opacity 220ms ease;
+    }
+
+    /* 0.35s draw bridge: selected card floats upright to center & gathers jade-gold light */
+    .fan-deck.is-drawing .fan-card.is-picked {
+      z-index: 10;
+      will-change: transform, opacity;
+      transform: translate3d(0, -24px, 0) rotate(0deg) scale(1.22);
+      opacity: 1;
+      transition:
+        transform 350ms var(--ease-apple),
+        opacity 220ms ease;
+    }
+
+    .card-back-face {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #14221a;
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.74),
+        0 0 0 1px rgba(212, 189, 138, 0.36);
+    }
+
+    /* Dimming veil lifts seamlessly off whichever card currently holds the flowing aura */
+    .fan-card .card-back-face::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(6, 12, 8, 0.14) 0%, rgba(4, 9, 6, 0.36) 100%);
+      opacity: 1;
+      transition: opacity 280ms var(--ease-apple);
+      pointer-events: none;
+    }
+
+    .fan-card.is-active-fan .card-back-face::after,
+    .fan-card.is-picked .card-back-face::after {
+      opacity: 0;
+    }
+
+    /* Luminous jade-gold rim layer fading purely via opacity */
+    .card-rim-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: 10px;
+      border: 1px solid rgba(246, 230, 182, 0.86);
+      box-shadow:
+        inset 0 0 18px rgba(176, 218, 178, 0.28),
+        inset 0 1px 0 rgba(255, 244, 208, 0.65);
+      opacity: 0;
+      transition: opacity 280ms var(--ease-apple);
+      pointer-events: none;
+    }
+
+    .fan-card.is-active-fan .card-rim-glow,
+    .fan-card.is-picked .card-rim-glow {
+      opacity: 1;
+    }
+
+    /* Silky diagonal jade-gold sheen sweeping across card on aura transfer & draw */
+    .card-sheen {
+      position: absolute;
+      inset: -16%;
+      z-index: 3;
+      pointer-events: none;
+      background: linear-gradient(
+        112deg,
+        transparent 28%,
+        rgba(248, 236, 198, 0.26) 46%,
+        rgba(154, 208, 160, 0.22) 54%,
+        transparent 72%
+      );
+      opacity: 0;
+      transform: translate3d(-135%, 0, 0);
+    }
+
+    .card-sheen.is-sweeping {
+      opacity: 1;
+      transform: translate3d(135%, 0, 0);
+      transition:
+        transform 460ms var(--ease-apple),
+        opacity 460ms ease-out;
+    }
+
+    /* Stage 2 gentle aura dissipation handoff right behind the flipping card */
+    .reveal-halo {
+      position: absolute;
+      inset: -34px;
+      border-radius: 28px;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 62% 58% at 50% 48%, rgba(164, 210, 168, 0.44) 0%, rgba(95, 130, 99, 0.20) 42%, transparent 74%),
+        radial-gradient(ellipse 34% 26% at 64% 22%, rgba(244, 224, 168, 0.34) 0%, transparent 72%);
+      opacity: 0;
+      transform: scale(0.92);
+      transition:
+        opacity 380ms var(--ease-apple),
+        transform 420ms var(--ease-apple);
+    }
+
+    .reveal-halo.is-burst {
+      opacity: 0.92;
+      transform: scale(1.10);
+      transition:
+        opacity 120ms ease-out,
+        transform 160ms var(--ease-apple);
+    }
+
+    .card-back-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .draw-footer {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding-bottom: 4px;
+    }
+
+    .draw-prompt {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      color: #e2dccb;
+      text-align: center;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+    }
+
+    .draw-footer.is-fading {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    /* ======================================================
+       STAGE 2 & STAGE 5: 翻牌揭晓 + 五问页 / 可选深入层
+       ====================================================== */
+    .view-questions,
+    .view-deep {
+      justify-content: flex-start;
+    }
+
+    .reveal-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 2px auto 12px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .card-pair {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(182px, 50vw, 214px);
+      aspect-ratio: 2 / 3;
+      perspective: 1200px;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform 380ms var(--ease-apple);
+    }
+
+    .flip-card.is-animating {
+      will-change: transform;
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+    }
+
+    .flip-face--back {
+      transform: rotateY(0deg);
+    }
+
+    .flip-face--front {
+      transform: rotateY(180deg);
+      background: #0c1410;
+      border: 1px solid rgba(212, 189, 138, 0.48);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.72),
+        0 0 28px rgba(77, 107, 79, 0.26);
+    }
+
+    .static-art-card {
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      overflow: hidden;
+      background: #0c1410;
+      border: 1px solid rgba(212, 189, 138, 0.48);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.72),
+        0 0 28px rgba(77, 107, 79, 0.26);
+    }
+
+    .art-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .art-frame::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(212, 189, 138, 0.24);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .art-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .art-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        transparent 64%,
+        rgba(6, 10, 8, 0.42) 82%,
+        rgba(6, 10, 8, 0.78) 100%
+      );
+      pointer-events: none;
+    }
+
+    .art-name {
+      position: absolute;
+      left: 16px;
+      bottom: 13px;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: rgba(248, 243, 228, 0.94);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Card-face brief response ribbon (backdrop-filter #3 of 3) */
+    .card-echo {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 40px;
+      z-index: 4;
+      padding: 10px 13px;
+      border-radius: 9px;
+      background: rgba(9, 16, 12, 0.78);
+      border: 1px solid rgba(212, 189, 138, 0.34);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: var(--ivory-title);
+      font-size: 13.5px;
+      line-height: 1.5;
+      text-align: center;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-apple), transform 220ms var(--ease-apple);
+    }
+
+    .card-echo.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Word Card plaque sliding in after flip (backdrop-filter #2 of 3) */
+    .word-plaque {
+      position: absolute;
+      right: -26px;
+      top: 16px;
+      z-index: 6;
+      min-width: 76px;
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: linear-gradient(160deg, rgba(46, 70, 52, 0.86) 0%, rgba(19, 31, 24, 0.92) 100%);
+      border: 1px solid rgba(220, 198, 146, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow:
+        inset 0 0 0 1px rgba(220, 198, 146, 0.16),
+        0 10px 26px rgba(0, 0, 0, 0.58);
+      text-align: center;
+      opacity: 0;
+      transform: translate(16px, -8px);
+      transition: opacity 280ms var(--ease-apple), transform 300ms var(--ease-apple);
+    }
+
+    .word-plaque.is-in {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+
+    .word-plaque.is-lead {
+      transform: translate(-8px, -6px) scale(1.06);
+      border-color: rgba(235, 214, 160, 0.82);
+    }
+
+    .word-plaque__label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--ivory-muted);
+      margin-bottom: 2px;
+    }
+
+    .word-plaque__word {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--ivory-title);
+      white-space: nowrap;
+    }
+
+    /* Word Draw Sub-stage (先抽图，再抽字) */
+    .word-draw-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      width: 100%;
+      padding: 4px 0 6px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 240ms var(--ease-apple), transform 260ms var(--ease-apple);
+    }
+
+    .word-draw-panel.is-ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .word-draw-panel.is-leaving {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 160ms ease, transform 180ms ease;
+    }
+
+    .word-draw-prompt {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: var(--ivory-title);
+      text-align: center;
+    }
+
+    .word-fan {
+      position: relative;
+      width: 210px;
+      height: 98px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .word-aura-flow {
+      position: absolute;
+      width: 108px;
+      height: 112px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle, rgba(164, 210, 168, 0.44) 0%, rgba(232, 210, 152, 0.18) 42%, transparent 72%);
+      transform: translate3d(0, -4px, 0) scale(1);
+      transition: transform 280ms var(--ease-apple), opacity 240ms ease;
+    }
+
+    .word-slip {
+      position: absolute;
+      width: 58px;
+      height: 84px;
+      border-radius: 8px;
+      border: 1px solid rgba(220, 198, 146, 0.56);
+      background:
+        radial-gradient(circle at 50% 24%, rgba(124, 162, 128, 0.24), transparent 62%),
+        linear-gradient(165deg, #2b4433 0%, #192b20 55%, #111e16 100%);
+      box-shadow:
+        inset 0 0 0 3px rgba(17, 30, 22, 0.72),
+        inset 0 0 0 4px rgba(212, 189, 138, 0.34),
+        0 10px 22px rgba(0, 0, 0, 0.58);
+      color: rgba(235, 220, 178, 0.88);
+      font-family: var(--font-serif);
+      font-size: 17px;
+      letter-spacing: 0.04em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      outline: none;
+      transform-origin: center 90%;
+      transition: transform 200ms var(--ease-apple), opacity 180ms ease;
+    }
+
+    .word-slip__star {
+      width: 8px;
+      height: 8px;
+      opacity: 0.78;
+    }
+
+    .word-slip[data-widx="0"] {
+      z-index: 1;
+      transform: translate(-44px, 6px) rotate(-14deg);
+    }
+
+    .word-slip[data-widx="1"] {
+      z-index: 3;
+      transform: translate(0, -4px) rotate(0deg);
+      border-color: rgba(236, 216, 166, 0.74);
+      box-shadow:
+        inset 0 0 0 3px rgba(17, 30, 22, 0.72),
+        inset 0 0 0 4px rgba(226, 204, 152, 0.44),
+        0 12px 26px rgba(0, 0, 0, 0.64),
+        0 0 20px rgba(132, 174, 136, 0.26);
+    }
+
+    .word-slip[data-widx="2"] {
+      z-index: 2;
+      transform: translate(44px, 6px) rotate(14deg);
+    }
+
+    @media (hover: hover) {
+      .word-fan:not(.is-drawing) .word-slip[data-widx="0"]:hover {
+        transform: translate(-48px, -4px) rotate(-15deg);
+        z-index: 4;
+      }
+      .word-fan:not(.is-drawing) .word-slip[data-widx="1"]:hover {
+        transform: translate(0, -13px) rotate(0deg);
+      }
+      .word-fan:not(.is-drawing) .word-slip[data-widx="2"]:hover {
+        transform: translate(48px, -4px) rotate(15deg);
+        z-index: 4;
+      }
+    }
+
+    .word-fan.is-drawing .word-slip.is-picked {
+      transform: translate(0, -24px) scale(1.1);
+      opacity: 0;
+    }
+
+    .word-fan.is-drawing .word-slip.is-dismissed {
+      transform: translateY(16px) scale(0.86);
+      opacity: 0;
+    }
+
+    .word-draw-panel .btn-jade {
+      min-width: 196px;
+      height: 48px;
+      font-size: 17px;
+      letter-spacing: 0.18em;
+      text-indent: 0.18em;
+    }
+
+    /* Question Panel */
+    .qa-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 2px 0 2px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 240ms var(--ease-apple), transform 260ms var(--ease-apple);
+    }
+
+    .qa-panel.is-ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .qa-panel.is-switching {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+
+    .qa-main {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    .qa-sub-badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--jade-pale);
+      min-height: 17px;
+    }
+
+    .qa-question {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: 18.5px;
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: 0.05em;
+      color: var(--ivory-title);
+      text-align: center;
+      padding: 0 6px;
+    }
+
+    .qa-options {
+      width: 100%;
+      max-width: 356px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .qa-options--stacked {
+      flex-direction: column;
+      align-items: stretch;
+      max-width: 336px;
+      gap: 9px;
+    }
+
+    .qa-option {
+      min-width: 92px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(156, 170, 152, 0.28);
+      background: var(--ink-surface);
+      color: var(--ivory-text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.35;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition:
+        transform 150ms var(--ease-apple),
+        opacity 160ms ease;
+    }
+
+    .qa-options--stacked .qa-option {
+      border-radius: 14px;
+      text-align: left;
+      padding: 11px 16px;
+    }
+
+    .qa-option:hover {
+      border-color: rgba(208, 185, 134, 0.5);
+      background: rgba(34, 52, 39, 0.9);
+    }
+
+    .qa-option:active {
+      transform: scale(0.97);
+    }
+
+    .qa-option.is-selected {
+      background: linear-gradient(180deg, rgba(95, 130, 99, 0.56), rgba(55, 83, 59, 0.72));
+      border-color: rgba(226, 206, 158, 0.78);
+      color: #f8f2e2;
+      transform: scale(1.02);
+    }
+
+    .qa-option.is-dimmed {
+      opacity: 0.36;
+    }
+
+    .qa-bottom-bar {
+      width: 100%;
+      max-width: 356px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      min-height: 44px;
+    }
+
+    .qa-bottom-note {
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: var(--ivory-dim);
+      padding-left: 4px;
+    }
+
+    /* ======================================================
+       STAGE 3: 收束 · 造句页
+       ====================================================== */
+    .view-compose {
+      justify-content: space-between;
+    }
+
+    .compose-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      padding: 4px 0 14px;
+    }
+
+    .compose-ref {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--ink-surface-soft);
+      border: 1px solid rgba(208, 185, 134, 0.22);
+    }
+
+    .compose-ref.is-word-first {
+      flex-direction: row-reverse;
+      justify-content: space-between;
+    }
+
+    .compose-thumb {
+      width: 70px;
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(208, 185, 134, 0.38);
+      flex-shrink: 0;
+      background: #0d1611;
+    }
+
+    .compose-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .compose-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .compose-meta__tag {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--ivory-muted);
+    }
+
+    .compose-meta__word {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--ivory-title);
+      line-height: 1.2;
+    }
+
+    .compose-meta__sub {
+      font-size: 12.5px;
+      color: var(--ivory-dim);
+      letter-spacing: 0.06em;
+    }
+
+    .compose-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .compose-label {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: var(--ivory-title);
+    }
+
+    .compose-input-wrap {
+      position: relative;
+    }
+
+    .compose-textarea,
+    .compose-single-input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(156, 170, 152, 0.28);
+      background: rgba(11, 19, 14, 0.92);
+      color: var(--ivory-title);
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 180ms ease;
+    }
+
+    .compose-textarea {
+      min-height: 108px;
+      padding: 14px 16px 32px;
+      font-size: 15.5px;
+      line-height: 1.7;
+      resize: none;
+    }
+
+    .compose-single-input {
+      height: 56px;
+      padding: 0 18px;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      letter-spacing: 0.14em;
+      text-align: center;
+    }
+
+    .compose-textarea:focus,
+    .compose-single-input:focus {
+      border-color: rgba(212, 189, 138, 0.64);
+    }
+
+    .compose-textarea::placeholder,
+    .compose-single-input::placeholder {
+      color: var(--ivory-dim);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .char-count {
+      position: absolute;
+      right: 14px;
+      bottom: 10px;
+      font-size: 11.5px;
+      color: var(--ivory-dim);
+      pointer-events: none;
+    }
+
+    .compose-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      background: none;
+      border: none;
+      padding: 0 2px;
+      color: var(--jade-pale);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: rgba(142, 176, 146, 0.42);
+    }
+
+    /* Gentle non-scolding reminder */
+    .compose-hint {
+      font-size: 12.5px;
+      color: var(--gold-bright);
+      text-align: right;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+
+    .compose-hint.is-shown {
+      opacity: 0.92;
+    }
+
+    .compose-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* ======================================================
+       STAGE 4: 结果页 (Complete Poster PNG + Concrete Reading + Save / Redraw)
+       ====================================================== */
+    .view-result {
+      justify-content: flex-start;
+      align-items: center;
+      gap: 12px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+
+    .poster-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .poster-frame {
+      position: relative;
+      width: min(306px, 82vw);
+      aspect-ratio: 1080 / 1920;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(212, 189, 138, 0.34);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.72),
+        0 0 30px rgba(77, 107, 79, 0.2);
+      background: #070c09;
+    }
+
+    .poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      -webkit-touch-callout: default;
+    }
+
+    /* Native high-contrast concrete reading card beneath poster */
+    .reading-box {
+      width: 100%;
+      max-width: 360px;
+      padding: 14px 16px 15px;
+      border-radius: 14px;
+      background: var(--ink-surface-soft);
+      border: 1px solid rgba(208, 185, 134, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .reading-box__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      color: var(--gold-bright);
+      opacity: 0.88;
+    }
+
+    .reading-box__pair {
+      color: var(--ivory-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .reading-box__body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reading-box__p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--ivory-text);
+      letter-spacing: 0.02em;
+    }
+
+    .reading-box__p--closing {
+      color: var(--ivory-title);
+      padding-top: 6px;
+      border-top: 1px solid rgba(208, 185, 134, 0.14);
+    }
+
+    .result-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .result-btn-row {
+      width: 100%;
+      max-width: 348px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .result-btn-row .btn-jade {
+      flex: 1.25;
+      min-width: 0;
+      height: 50px;
+      padding: 0 16px;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      text-indent: 0.14em;
+    }
+
+    .result-btn-row .btn-ghost {
+      flex: 0.9;
+      min-height: 50px;
+      padding: 0 14px;
+    }
+
+    .compliance-note {
+      margin: 2px 0 0;
+      font-size: 11.5px;
+      line-height: 1.5;
+      letter-spacing: 0.05em;
+      color: var(--ivory-dim);
+      text-align: center;
+    }
+
+    /* Subtle Toast */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
+      transform: translate(-50%, 10px);
+      z-index: 30;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(15, 25, 19, 0.95);
+      border: 1px solid rgba(208, 185, 134, 0.42);
+      color: var(--ivory-title);
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-apple), transform 220ms var(--ease-apple);
+    }
+
+    .toast.is-shown {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Short viewport tweaks (e.g. iPhone SE 375x667) */
+    @media (max-height: 700px) {
+      .view-draw {
+        padding-top: 22px;
+        padding-bottom: 18px;
+      }
+      .fan-arena {
+        min-height: 226px;
+      }
+      .fan-card {
+        width: 100px;
+      }
+      .card-pair {
+        width: 156px;
+      }
+      .qa-question {
+        font-size: 16.5px;
+        margin-bottom: 10px;
+      }
+      .compose-textarea {
+        min-height: 84px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage" id="appStage">
+    <!-- Atmospheric Chinese Ink + Jade Mist Backdrop (Static, 静止停帧) -->
+    <div class="bg-atmosphere" aria-hidden="true">
+      <svg class="bg-svg" viewBox="0 0 430 932" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e3cf9d" stop-opacity="0" />
+            <stop offset="32%" stop-color="#d8be85" stop-opacity="0.46" />
+            <stop offset="72%" stop-color="#c4a66a" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#c4a66a" stop-opacity="0" />
+          </linearGradient>
+          <radialGradient id="mistFeathered" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#5f8263" stop-opacity="0.22" />
+            <stop offset="52%" stop-color="#4d6b4f" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#4d6b4f" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="mistRidgeVeil" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#5f8263" stop-opacity="0.24" />
+            <stop offset="55%" stop-color="#4d6b4f" stop-opacity="0.09" />
+            <stop offset="100%" stop-color="#4d6b4f" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="mistBottomGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#5f8263" stop-opacity="0" />
+            <stop offset="52%" stop-color="#4d6b4f" stop-opacity="0.20" />
+            <stop offset="100%" stop-color="#050907" stop-opacity="0.96" />
+          </linearGradient>
+          <linearGradient id="mtnFar" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#19281f" stop-opacity="0.72" />
+            <stop offset="100%" stop-color="#060b08" stop-opacity="0.98" />
+          </linearGradient>
+          <linearGradient id="mtnNear" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#0e1812" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#040806" stop-opacity="1" />
+          </linearGradient>
+        </defs>
+
+        <!-- Upper-right fine gold crescent circle arc -->
+        <path d="M 186 72 A 144 144 0 1 1 324 316" fill="none" stroke="url(#goldArcGrad)" stroke-width="0.95" />
+        <path d="M 200 78 A 132 132 0 0 1 388 182" fill="none" stroke="url(#goldArcGrad)" stroke-width="0.45" opacity="0.52" />
+
+        <!-- Subtle left ink smoke & gold thread -->
+        <path d="M -20 156 C 42 170, 74 202, 46 236 C 24 262, 62 288, 108 308" fill="none" stroke="url(#goldArcGrad)" stroke-width="0.7" opacity="0.52" />
+        <ellipse cx="26" cy="312" rx="145" ry="108" fill="url(#mistFeathered)" />
+        <ellipse cx="412" cy="402" rx="132" ry="116" fill="url(#mistFeathered)" />
+
+        <!-- Left shadowy bamboo leaf accents with faint gold highlight -->
+        <g opacity="0.58">
+          <path d="M -8 455 Q 16 408 34 362 Q 24 412 4 456 Z" fill="#17241c" stroke="#c8b07b" stroke-width="0.35" stroke-opacity="0.45" />
+          <path d="M -4 452 Q 34 404 72 396 Q 36 420 8 456 Z" fill="#1b2b21" stroke="#d5bf8a" stroke-width="0.4" stroke-opacity="0.55" />
+          <path d="M 0 460 Q 32 438 66 444 Q 34 452 6 468 Z" fill="#131e17" stroke="#c8b07b" stroke-width="0.3" stroke-opacity="0.38" />
+        </g>
+
+        <!-- Bottom organic layered Chinese ink mountains + valley mist -->
+        <path d="M -12 802 C 12 768, 28 738, 44 744 C 60 750, 74 786, 98 784 C 122 782, 138 746, 158 752 C 178 758, 198 796, 232 794 C 266 792, 288 762, 314 766 C 338 770, 356 728, 376 734 C 398 740, 418 776, 444 790 L 444 938 L -12 938 Z" fill="url(#mtnFar)" opacity="0.86" />
+        <path d="M -12 842 C 18 812, 42 782, 66 792 C 92 802, 114 834, 152 830 C 188 826, 214 804, 248 814 C 284 824, 312 794, 344 782 C 374 770, 404 802, 444 822 L 444 938 L -12 938 Z" fill="url(#mtnNear)" />
+        <ellipse cx="215" cy="836" rx="280" ry="74" fill="url(#mistRidgeVeil)" />
+        <rect x="0" y="704" width="430" height="232" fill="url(#mistBottomGrad)" />
+
+        <!-- Sparse static gold & jade ink dust particles -->
+        <g fill="#e5d3a3">
+          <circle cx="64" cy="112" r="1.2" opacity="0.55" />
+          <circle cx="88" cy="186" r="1.6" opacity="0.42" />
+          <circle cx="358" cy="96" r="1.1" opacity="0.5" />
+          <circle cx="392" cy="212" r="1.3" opacity="0.45" />
+          <circle cx="336" cy="274" r="0.9" opacity="0.36" />
+          <circle cx="118" cy="288" r="1.1" opacity="0.48" />
+          <circle cx="312" cy="340" r="1.4" opacity="0.5" />
+          <circle cx="52" cy="614" r="1.2" opacity="0.42" />
+          <circle cx="386" cy="604" r="1.5" opacity="0.48" />
+          <circle cx="144" cy="662" r="1.0" opacity="0.4" />
+          <circle cx="294" cy="672" r="1.1" opacity="0.38" />
+          <circle cx="72" cy="842" r="1.3" opacity="0.35" />
+          <circle cx="354" cy="858" r="1.1" opacity="0.36" />
+        </g>
+        <path d="M 38 648 Q 45 645 48 654 Q 40 655 38 648 Z" fill="#dcd1b2" opacity="0.55" />
+        <path d="M 358 726 Q 368 720 374 714 Q 368 726 358 726 Z" fill="#dcd1b2" opacity="0.48" />
+        <path d="M 62 868 Q 71 870 76 878 Q 66 878 62 868 Z" fill="#dcd1b2" opacity="0.42" />
+      </svg>
+    </div>
+
+    <!-- Reusable Card Back Template: Demo-faithful 玉色金线山水月 -->
+    <template id="tpl-card-back">
+      <div class="card-back-face">
+        <img class="card-back-img" src="" alt="" decoding="async" />
+        <span class="card-rim-glow" aria-hidden="true"></span>
+        <span class="card-sheen" aria-hidden="true"></span>
+      </div>
+    </template>
+
+    <div class="views-shell">
+      <!-- ==================== STAGE 1: 抽卡页 ==================== -->
+      <section class="view view-draw is-active" id="viewDraw" aria-label="抽卡页">
+        <header class="draw-header">
+          <div class="hero-lockup">
+            <h1 class="hero-title">心象卡</h1>
+          </div>
+          <div class="gold-divider" aria-hidden="true">
+            <svg class="gold-divider__star" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1L9.6 6.4L15 8L9.6 9.6L8 15L6.4 9.6L1 8L6.4 6.4L8 1Z" fill="#e5d3a3" />
+            </svg>
+          </div>
+        </header>
+
+        <div class="fan-arena">
+          <div class="fan-glow" aria-hidden="true"></div>
+          <div class="fan-aura-flow" id="fanAuraFlow" aria-hidden="true"></div>
+          <div class="fan-deck" id="fanDeck" role="group" aria-label="心象牌阵，点任意一张牌抽卡">
+            <button type="button" class="fan-card" data-idx="0" aria-label="抽第一张牌"></button>
+            <button type="button" class="fan-card" data-idx="1" aria-label="抽第二张牌"></button>
+            <button type="button" class="fan-card is-active-fan" data-idx="2" aria-label="抽中间一张牌"></button>
+            <button type="button" class="fan-card" data-idx="3" aria-label="抽第四张牌"></button>
+            <button type="button" class="fan-card" data-idx="4" aria-label="抽第五张牌"></button>
+          </div>
+        </div>
+
+        <footer class="draw-footer" id="drawFooter">
+          <p class="draw-prompt">你心里的问题，抽一张卡看看</p>
+          <button type="button" class="btn-jade" id="btnDraw">
+            <span class="btn-jade__tick" aria-hidden="true"></span>
+            <span>抽一张</span>
+            <span class="btn-jade__tick btn-jade__tick--right" aria-hidden="true"></span>
+          </button>
+          <div class="gold-divider" aria-hidden="true">
+            <svg class="gold-divider__star" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1L9.6 6.4L15 8L9.6 9.6L8 15L6.4 9.6L1 8L6.4 6.4L8 1Z" fill="#e5d3a3" />
+            </svg>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ==================== STAGE 2: 翻牌与十问页 ==================== -->
+      <section class="view view-questions" id="viewQuestions" aria-label="十问页">
+        <header class="compact-header">
+          <div class="compact-brand">
+            <span class="compact-brand__title">心象卡</span>
+          </div>
+          <div class="header-right">
+            <button type="button" class="btn-text-action" id="btnSwapCard" aria-label="换一张重抽">换一张</button>
+            <div class="step-indicator" id="stepIndicator" aria-label="流程进度">
+              <span class="step-dot" data-step="0"></span>
+              <span class="step-dot" data-step="1"></span>
+              <span class="step-dot" data-step="2"></span>
+              <span class="step-dot" data-step="3"></span>
+              <span class="step-dot" data-step="4"></span>
+              <span class="step-dot" data-step="5"></span>
+              <span class="step-dot" data-step="6"></span>
+              <span class="step-dot" data-step="7"></span>
+              <span class="step-dot" data-step="8"></span>
+              <span class="step-dot" data-step="9"></span>
+              <span id="stepText">再抽词卡</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="reveal-stage">
+          <div class="card-pair">
+            <div class="reveal-halo" id="revealHalo" aria-hidden="true"></div>
+            <div class="flip-card" id="flipCard">
+              <div class="flip-face flip-face--back" id="flipBackSlot"></div>
+              <div class="flip-face flip-face--front">
+                <div class="art-frame">
+                  <img class="art-img" id="drawnCardImg" src="" alt="" />
+                  <div class="card-echo" id="cardEcho" role="status" aria-live="polite"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="word-plaque" id="wordPlaque">
+              <span class="word-plaque__label">词卡</span>
+              <span class="word-plaque__word" id="drawnWordText"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="word-draw-panel" id="wordDrawPanel" aria-label="抽取词卡">
+          <p class="word-draw-prompt">先看看这张图，再抽一张词卡</p>
+          <div class="word-fan" id="wordFan" role="group" aria-label="点任意一张词卡抽取">
+            <div class="word-aura-flow" id="wordAuraFlow" aria-hidden="true"></div>
+            <button type="button" class="word-slip" data-widx="0" aria-label="抽左边词卡">
+              <svg class="word-slip__star" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1L9.6 6.4L15 8L9.6 9.6L8 15L6.4 9.6L1 8L6.4 6.4L8 1Z" fill="#e5d3a3" /></svg>
+              <span>词</span>
+            </button>
+            <button type="button" class="word-slip" data-widx="1" aria-label="抽中间词卡">
+              <svg class="word-slip__star" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1L9.6 6.4L15 8L9.6 9.6L8 15L6.4 9.6L1 8L6.4 6.4L8 1Z" fill="#e5d3a3" /></svg>
+              <span>词</span>
+            </button>
+            <button type="button" class="word-slip" data-widx="2" aria-label="抽右边词卡">
+              <svg class="word-slip__star" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1L9.6 6.4L15 8L9.6 9.6L8 15L6.4 9.6L1 8L6.4 6.4L8 1Z" fill="#e5d3a3" /></svg>
+              <span>词</span>
+            </button>
+          </div>
+          <button type="button" class="btn-jade" id="btnDrawWord">
+            <span class="btn-jade__tick" aria-hidden="true"></span>
+            <span>抽词卡</span>
+            <span class="btn-jade__tick btn-jade__tick--right" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="qa-panel is-hidden" id="qaPanel">
+          <div class="qa-main">
+            <span class="qa-sub-badge" id="qaSubBadge"></span>
+            <h2 class="qa-question" id="qaQuestion"></h2>
+            <div class="qa-options" id="qaOptions" role="group"></div>
+          </div>
+
+          <div class="qa-bottom-bar">
+            <span class="qa-bottom-note" id="qaBottomNote">不用想对错，按第一反应选就行</span>
+            <button type="button" class="btn-text-action" id="btnSkipQuestion">跳过</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGE 3: 收束 · 造句页 ==================== -->
+      <section class="view view-compose" id="viewCompose" aria-label="造句页">
+        <header class="compact-header">
+          <div class="compact-brand">
+            <span class="compact-brand__title">心象卡</span>
+          </div>
+          <span class="step-indicator">收束</span>
+        </header>
+
+        <div class="compose-body">
+          <div class="compose-ref" id="composeRef">
+            <div class="compose-thumb">
+              <img id="composeThumbImg" src="" alt="" />
+            </div>
+            <div class="compose-meta">
+              <span class="compose-meta__tag">本次词卡</span>
+              <span class="compose-meta__word" id="composeWordText"></span>
+            </div>
+          </div>
+
+          <div class="compose-box">
+            <label class="compose-label" id="composeLabel" for="sentenceInput"></label>
+
+            <div class="compose-input-wrap" id="sentenceWrap">
+              <textarea
+                id="sentenceInput"
+                class="compose-textarea"
+                maxlength="60"
+                rows="3"
+                placeholder="想到什么就写什么，不用写得很漂亮"
+              ></textarea>
+              <span class="char-count" id="charCount">0 / 60</span>
+            </div>
+
+            <div class="compose-input-wrap is-hidden" id="singleWordWrap">
+              <input
+                id="singleWordInput"
+                type="text"
+                class="compose-single-input"
+                maxlength="12"
+                placeholder="写下此刻冒出来的那个词"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="compose-row">
+              <button type="button" class="mode-switch" id="btnToggleMode">造不出来？只留一个词</button>
+              <span class="compose-hint" id="composeHint" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="compose-footer">
+          <button type="button" class="btn-jade" id="btnGenerate">
+            <span class="btn-jade__tick" aria-hidden="true"></span>
+            <span>生成分享图</span>
+            <span class="btn-jade__tick btn-jade__tick--right" aria-hidden="true"></span>
+          </button>
+        </footer>
+      </section>
+
+      <!-- ==================== STAGE 4: 结果页 ==================== -->
+      <section class="view view-result" id="viewResult" aria-label="结果页">
+        <div class="poster-wrap">
+          <div class="poster-frame">
+            <img class="poster-img" id="posterImg" src="" alt="心象卡分享图" />
+          </div>
+        </div>
+
+        <article class="reading-box" id="readingBox" aria-label="此刻回照">
+          <div class="reading-box__head">
+            <span>此刻回照</span>
+            <span class="reading-box__pair" id="readingPairTag"></span>
+          </div>
+          <div class="reading-box__body" id="readingBody"></div>
+        </article>
+
+        <footer class="result-actions">
+          <div class="result-btn-row">
+            <button type="button" class="btn-jade" id="btnSave">保存图片</button>
+            <button type="button" class="btn-ghost" id="btnRedraw">再抽一张</button>
+          </div>
+          <p class="compliance-note">娱乐向自我探索，不是占卜，也不是心理治疗。</p>
+        </footer>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="./cards-data.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================
+         1. 卡库（64 张多元治愈系原创图卡 × 24 个词卡，随机独立抽取）
+         ====================================================== */
+      const IMAGE_CARDS = Array.isArray(window.XINXIANG_IMAGE_CARDS)
+        ? window.XINXIANG_IMAGE_CARDS
+        : [];
+
+      const WORD_CARDS = [
+        "违背", "敌对", "习惯", "破茧", "等待", "放下",
+        "出发", "回望", "守候", "勇气", "迷雾", "光",
+        "归途", "未说出口", "边界", "生长", "停顿", "答案",
+        "自己", "远方", "此刻", "和解", "自由", "真实"
+      ];
+
+      /* ======================================================
+         2. 十问心象之旅（从直觉感受 -> 画面细节 -> 词画交汇 -> 深入画里 -> 带着光走）
+         ====================================================== */
+      function getQuestionSpec(stepIndex) {
+        const word = state.wordCard || "";
+        switch (stepIndex) {
+          case 0:
+            return {
+              id: "q1",
+              badge: "一 · 第一眼",
+              stacked: false,
+              text: "第一眼看到这张画，心里先冒出什么感觉？",
+              options: [
+                { label: "轻松开心", echo: "这份松快劲，先接住它。" },
+                { label: "安静踏实", echo: "心里稳稳的，是很舒服的状态。" },
+                { label: "有点惊喜", echo: "第一眼的亮意，往往最真。" },
+                { label: "轻轻惆怅", echo: "那点轻愁里，藏着没说完的话。" },
+                { label: "有点拿不准", echo: "说不清也没关系，先慢慢看。" }
+              ]
+            };
+          case 1:
+            return {
+              id: "q2",
+              badge: "二 · 目光落点",
+              stacked: true,
+              text: "整张画里，最先拉住你目光的是哪一块？",
+              options: [
+                { label: "最亮的那处光或色彩", echo: "你的眼睛，天然在往亮处看。" },
+                { label: "画面正中显眼的主角", echo: "你最先盯住的，正是眼下的核心。" },
+                { label: "开阔安静的背景氛围", echo: "比起具体细节，你更在意整体气场。" },
+                { label: "角落里不起眼的小细节", echo: "别人都忽略的地方，反而被你看见了。" }
+              ]
+            };
+          case 2:
+            return {
+              id: "q3",
+              badge: "三 · 画中身位",
+              stacked: true,
+              text: "如果你此刻就在这张画里，你会是在哪里？",
+              options: [
+                { label: "我就是画里的主角", echo: "你自然而然把自己放进了画里。" },
+                { label: "站在旁边静静看着", echo: "退后半步看，反而能看得更清楚。" },
+                { label: "刚路过这里，准备往前走", echo: "你像在路上，随时准备去下一站。" },
+                { label: "画里让我想到另一个人", echo: "心里有个人，这会儿一直在场。" }
+              ]
+            };
+          case 3:
+            return {
+              id: "q4",
+              badge: "四 · 画面与词",
+              stacked: true,
+              text: `把词卡「${word}」放进这张画里，哪边更戳你？`,
+              options: [
+                { label: "画面本身更打动我", value: "pic", echo: "你是先被画里的气氛接住的。" },
+                { label: `「${word}」这个词更戳心`, value: "word", echo: `是「${word}」先敲中了心里的念头。` },
+                { label: "画和词刚好对上了拍子", value: "both", echo: "一画一词，正好拼出此刻的心情。" },
+                { label: "一时不太搭，先把词放着", value: "apart", echo: "不急着硬凑，先把这个词搁在旁边。" }
+              ]
+            };
+          case 4:
+            return {
+              id: "q5",
+              badge: "五 · 照见日常",
+              stacked: false,
+              text: "这一画一词合在一起，最像你最近哪一块生活？",
+              options: [
+                { label: "自己的状态与节奏", echo: "落点正停在你自己的步调上。" },
+                { label: "一段在乎的关系", echo: "心里挂着的那段连接，一直在场。" },
+                { label: "工作或学业", echo: "说的是你手头正在用心扛着的事。" },
+                { label: "对新阶段的期待", echo: "你已经在悄悄往前面看了。" },
+                { label: "暂时说不清", echo: "说不清，就先不用急着归类。" }
+              ]
+            };
+          case 5:
+            return {
+              id: "q6",
+              badge: "六 · 画面留白",
+              stacked: true,
+              text: "如果能往这张画里再添一样东西，你最想添什么？",
+              options: [
+                { label: "多添一缕更暖的阳光", echo: "心里其实正盼着多一点明朗和暖意。" },
+                { label: "多添一个并肩同行的人", echo: "有人陪着走一段，会轻松很多。" },
+                { label: "多添一条通往远方的新路", echo: "你已经在给自己找更大的空间了。" },
+                { label: "什么都不添，现在刚刚好", echo: "眼下的完整感，其实已经够好了。" }
+              ]
+            };
+          case 6: {
+            const rawList = state.imageCard.monologue || ["「先停一下看看。」", "它什么都不说"];
+            return {
+              id: "q7",
+              badge: "七 · 画面独白",
+              stacked: true,
+              text: "如果画里的一切能开口，它第一句会对你说什么？",
+              options: rawList.map((text) => ({
+                label: text,
+                echo: text === "它什么都不说" ? "不说话，也把气氛说透了。" : "这句话，先替它记下来。"
+              }))
+            };
+          }
+          case 7: {
+            const rawList = state.imageCard.nextSecond || [{ text: "阳光漫开，眼前更亮了", dir: "open" }];
+            return {
+              id: "q8",
+              badge: "八 · 下一秒",
+              stacked: true,
+              text: "如果画面像动画一样动起来，下一秒会发生什么？",
+              options: rawList.map((item) => ({
+                label: typeof item === "string" ? item : item.text,
+                dir: typeof item === "string" ? null : item.dir,
+                echo: "画面动起来了，停在这一帧。"
+              }))
+            };
+          }
+          case 8:
+            return {
+              id: "q9",
+              badge: "九 · 眼下节奏",
+              stacked: false,
+              text: "面对最近这块生活，你眼下更想按什么节奏来？",
+              options: [
+                { label: "稳稳慢慢调", echo: "不赶不急，按自己的步子最稳当。" },
+                { label: "干脆换个新样", echo: "爽快一点，也是给自己松绑。" },
+                { label: "先歇口气不动", echo: "停下来充充电，本就是向前的一部分。" },
+                { label: "清空重新开始", echo: "把旧包袱放轻，轻装重开一局。" }
+              ]
+            };
+          case 9:
+          default:
+            return {
+              id: "q10",
+              badge: "十 · 带走一份光",
+              stacked: true,
+              text: "离开这张画前，你想从里面顺手带走哪一样？",
+              options: [
+                { label: "带走这份松弛感", echo: "把肩膀放下来，今天会轻松不少。" },
+                { label: "带走一点出发的勇气", echo: "迈出第一步的力气，已经装进口袋了。" },
+                { label: "带走一份清醒和笃定", echo: "心里有底，步子自然稳当。" },
+                { label: "带走对自己的温柔", echo: "先好好待自己，别的都会顺起来。" }
+              ]
+            };
+        }
+      }
+
+      /* ======================================================
+         3. 状态与 DOM 引用（64 张图卡的定制独白/下一秒已随卡库自带）
+         ====================================================== */
+      const TOTAL_QUESTIONS = 10;
+
+      const state = {
+        view: "draw",
+        isBusy: false,
+        activeFanIdx: 2,
+        lastImageId: null,
+        imageCard: null,
+        wordCard: null,
+        wordDrawn: false,
+        // 十问进度：qStep 0..9
+        qStep: 0,
+        inMoodFollowup: false,
+        answers: {
+          q1: null,
+          q1Change: null,
+          q2: null,
+          q3: null,
+          q4: null,
+          q4Key: null,
+          q5: null,
+          q6: null,
+          q7: null,
+          q8: null,
+          q8Dir: null,
+          q9: null,
+          q10: null
+        },
+        composeMode: "sentence", // "sentence" | "word"
+        userText: "",
+        poster: { dataUrl: "", blob: null },
+        timers: [],
+        pendingAdvance: null
+      };
+
+      const el = {
+        views: {
+          draw: document.getElementById("viewDraw"),
+          questions: document.getElementById("viewQuestions"),
+          compose: document.getElementById("viewCompose"),
+          result: document.getElementById("viewResult")
+        },
+        tplCardBack: document.getElementById("tpl-card-back"),
+        fanAuraFlow: document.getElementById("fanAuraFlow"),
+        fanDeck: document.getElementById("fanDeck"),
+        fanCards: Array.from(document.querySelectorAll(".fan-card")),
+        drawFooter: document.getElementById("drawFooter"),
+        btnDraw: document.getElementById("btnDraw"),
+
+        btnSwapCard: document.getElementById("btnSwapCard"),
+        revealHalo: document.getElementById("revealHalo"),
+        flipCard: document.getElementById("flipCard"),
+        flipBackSlot: document.getElementById("flipBackSlot"),
+        drawnCardImg: document.getElementById("drawnCardImg"),
+        cardEcho: document.getElementById("cardEcho"),
+        wordPlaque: document.getElementById("wordPlaque"),
+        drawnWordText: document.getElementById("drawnWordText"),
+        wordDrawPanel: document.getElementById("wordDrawPanel"),
+        wordAuraFlow: document.getElementById("wordAuraFlow"),
+        wordFan: document.getElementById("wordFan"),
+        wordSlips: Array.from(document.querySelectorAll(".word-slip")),
+        btnDrawWord: document.getElementById("btnDrawWord"),
+        stepDots: Array.from(document.querySelectorAll(".step-dot")),
+        stepText: document.getElementById("stepText"),
+        qaPanel: document.getElementById("qaPanel"),
+        qaSubBadge: document.getElementById("qaSubBadge"),
+        qaQuestion: document.getElementById("qaQuestion"),
+        qaOptions: document.getElementById("qaOptions"),
+        qaBottomNote: document.getElementById("qaBottomNote"),
+        btnSkipQuestion: document.getElementById("btnSkipQuestion"),
+
+        composeRef: document.getElementById("composeRef"),
+        composeThumbImg: document.getElementById("composeThumbImg"),
+        composeWordText: document.getElementById("composeWordText"),
+        composeLabel: document.getElementById("composeLabel"),
+        sentenceWrap: document.getElementById("sentenceWrap"),
+        singleWordWrap: document.getElementById("singleWordWrap"),
+        sentenceInput: document.getElementById("sentenceInput"),
+        singleWordInput: document.getElementById("singleWordInput"),
+        charCount: document.getElementById("charCount"),
+        btnToggleMode: document.getElementById("btnToggleMode"),
+        composeHint: document.getElementById("composeHint"),
+        btnGenerate: document.getElementById("btnGenerate"),
+
+        posterImg: document.getElementById("posterImg"),
+        readingPairTag: document.getElementById("readingPairTag"),
+        readingBody: document.getElementById("readingBody"),
+        btnSave: document.getElementById("btnSave"),
+        btnRedraw: document.getElementById("btnRedraw"),
+
+        toast: document.getElementById("toast")
+      };
+
+      /* ======================================================
+         5. 工具函数
+         ====================================================== */
+      function addTimer(fn, ms) {
+        const id = window.setTimeout(() => {
+          state.timers = state.timers.filter((t) => t !== id);
+          fn();
+        }, ms);
+        state.timers.push(id);
+        return id;
+      }
+
+      function clearAllTimers() {
+        state.timers.forEach((id) => window.clearTimeout(id));
+        state.timers = [];
+        state.pendingAdvance = null;
+      }
+
+      function pickImageAvoidLast() {
+        if (IMAGE_CARDS.length <= 1) return IMAGE_CARDS[0];
+        const pool = state.lastImageId
+          ? IMAGE_CARDS.filter((c) => c.id !== state.lastImageId)
+          : IMAGE_CARDS;
+        const list = pool.length > 0 ? pool : IMAGE_CARDS;
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function pickRandomWord() {
+        // 图卡与词卡完全独立随机，词卡可重复
+        return WORD_CARDS[Math.floor(Math.random() * WORD_CARDS.length)];
+      }
+
+      function switchView(nextView) {
+        state.view = nextView;
+        Object.keys(el.views).forEach((key) => {
+          el.views[key].classList.toggle("is-active", key === nextView);
+        });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("is-shown");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          el.toast.classList.remove("is-shown");
+        }, 2300);
+      }
+
+      function flushPendingAdvance() {
+        if (!state.pendingAdvance) return;
+        const fn = state.pendingAdvance;
+        state.pendingAdvance = null;
+        clearAllTimers();
+        fn();
+      }
+
+      /* ======================================================
+         6. 初始化牌背画面（直接沿用 demo 图精细玉色金线山水月卡背）
+         ====================================================== */
+      const CARD_BACKS = window.XINXIANG_CARD_BACKS || { hero: "", side: "" };
+
+      function createCardBackNode(isHero) {
+        const frag = el.tplCardBack.content.cloneNode(true);
+        const img = frag.querySelector(".card-back-img");
+        if (img) {
+          img.src = isHero ? CARD_BACKS.hero : CARD_BACKS.side;
+        }
+        return frag;
+      }
+
+      function hydrateCardBacks() {
+        el.fanCards.forEach((btn, idx) => {
+          btn.appendChild(createCardBackNode(idx === 2));
+        });
+        el.flipBackSlot.appendChild(createCardBackNode(false));
+      }
+
+      /* ======================================================
+         7. 抽卡 & 换一张（先抽图卡 -> 再抽词卡，翻牌严格 < 0.9s）
+         ====================================================== */
+      function resetRoundAnswers() {
+        state.wordDrawn = false;
+        state.wordCard = null;
+        state.qStep = 0;
+        state.inMoodFollowup = false;
+        state.answers = {
+          q1: null,
+          q1Change: null,
+          q2: null,
+          q3: null,
+          q4: null,
+          q4Key: null,
+          q5: null,
+          q6: null,
+          q7: null,
+          q8: null,
+          q8Dir: null,
+          q9: null,
+          q10: null
+        };
+        state.poster = { dataUrl: "", blob: null };
+      }
+
+      function bindDrawnImageUI(imgCard) {
+        el.drawnCardImg.src = imgCard.image;
+        el.drawnCardImg.alt = "抽到的心象图卡";
+        el.drawnWordText.textContent = "";
+      }
+
+      function showWordDrawStageUI() {
+        el.btnSwapCard.classList.remove("is-hidden");
+        el.stepDots.forEach((dot) => {
+          dot.classList.add("is-hidden");
+          dot.classList.remove("is-current", "is-done");
+        });
+        el.stepText.textContent = "再抽词卡";
+
+        el.qaPanel.classList.add("is-hidden");
+        el.qaPanel.classList.remove("is-ready", "is-switching");
+
+        el.wordFan.classList.remove("is-drawing");
+        el.wordSlips.forEach((s) => s.classList.remove("is-picked", "is-dismissed"));
+        el.wordDrawPanel.classList.remove("is-hidden", "is-leaving", "is-ready");
+      }
+
+      /* ======================================================
+         6b. 首页扇形牌阵光晕流转（纯 transform / opacity，静止停帧）
+         ====================================================== */
+      const FAN_AURA_TRANSFORMS = [
+        "translate3d(-94px, 20px, 0) rotate(-24deg) scale(0.96)",
+        "translate3d(-52px, 6px, 0) rotate(-11deg) scale(1.02)",
+        "translate3d(-2px, -18px, 0) rotate(-9deg) scale(1.08)",
+        "translate3d(50px, 10px, 0) rotate(12deg) scale(1.02)",
+        "translate3d(92px, 24px, 0) rotate(24deg) scale(0.96)"
+      ];
+
+      const WORD_AURA_TRANSFORMS = [
+        "translate3d(-44px, 4px, 0) rotate(-14deg) scale(0.96)",
+        "translate3d(0px, -4px, 0) rotate(0deg) scale(1.04)",
+        "translate3d(44px, 4px, 0) rotate(14deg) scale(0.96)"
+      ];
+
+      function triggerCardSheen(cardBtn) {
+        const sheen = cardBtn && cardBtn.querySelector(".card-sheen");
+        if (!sheen) return;
+        sheen.classList.remove("is-sweeping");
+        void sheen.offsetWidth;
+        sheen.classList.add("is-sweeping");
+      }
+
+      function setActiveFanCard(idx, playSheen) {
+        if (state.isBusy || state.view !== "draw") return;
+        const safeIdx = Math.max(0, Math.min(4, idx));
+        const changed = state.activeFanIdx !== safeIdx;
+        state.activeFanIdx = safeIdx;
+
+        el.fanAuraFlow.classList.add("is-tracking");
+        el.fanAuraFlow.style.transform = FAN_AURA_TRANSFORMS[safeIdx];
+        el.fanCards.forEach((btn, i) => {
+          btn.classList.toggle("is-active-fan", i === safeIdx);
+        });
+
+        if (playSheen && changed) {
+          triggerCardSheen(el.fanCards[safeIdx]);
+        }
+      }
+
+      function setActiveWordSlip(widx) {
+        if (state.isBusy || state.wordDrawn) return;
+        const safeIdx = Math.max(0, Math.min(2, widx));
+        if (el.wordAuraFlow) {
+          el.wordAuraFlow.style.transform = WORD_AURA_TRANSFORMS[safeIdx];
+        }
+      }
+
+      function runImageFlipReveal(onDone) {
+        el.flipCard.classList.remove("is-flipped", "is-animating");
+        el.wordPlaque.classList.remove("is-in", "is-lead");
+        el.cardEcho.classList.remove("is-visible");
+        el.cardEcho.textContent = "";
+        showWordDrawStageUI();
+
+        // 承接抽卡 0.35s 凝光过渡：翻转瞬间玉金背光柔散
+        el.revealHalo.classList.add("is-burst");
+
+        // 强制重排确保每次翻牌都从牌背开始
+        void el.flipCard.offsetWidth;
+        el.flipCard.classList.add("is-animating");
+
+        addTimer(() => {
+          el.flipCard.classList.add("is-flipped");
+          el.revealHalo.classList.remove("is-burst");
+
+          addTimer(() => {
+            el.flipCard.classList.remove("is-animating");
+            el.wordDrawPanel.classList.add("is-ready");
+            if (onDone) onDone();
+          }, 380);
+        }, 25);
+      }
+
+      function startDraw(pickedIndex) {
+        if (state.isBusy || state.view !== "draw") return;
+        if (IMAGE_CARDS.length === 0) {
+          showToast("卡库资源未加载");
+          return;
+        }
+        state.isBusy = true;
+        clearAllTimers();
+
+        // 第一步：只抽图卡（避开上一局图卡）
+        const imgCard = pickImageAvoidLast();
+        state.imageCard = imgCard;
+        state.lastImageId = imgCard.id;
+        resetRoundAnswers();
+        bindDrawnImageUI(imgCard);
+
+        // 0.35s 抽卡凝光浮升过渡动画：选中牌回正浮升 + 玉金光晕汇聚 + 扫光
+        el.fanDeck.classList.add("is-drawing");
+        el.drawFooter.classList.add("is-fading");
+        el.fanAuraFlow.classList.add("is-surging");
+        el.fanCards.forEach((btn, idx) => {
+          btn.classList.toggle("is-picked", idx === pickedIndex);
+          btn.classList.toggle("is-dismissed", idx !== pickedIndex);
+          btn.classList.toggle("is-active-fan", idx === pickedIndex);
+        });
+        triggerCardSheen(el.fanCards[pickedIndex]);
+
+        addTimer(() => {
+          el.fanAuraFlow.classList.remove("is-surging", "is-tracking");
+          switchView("questions");
+          runImageFlipReveal(() => {
+            state.isBusy = false;
+          });
+        }, 350);
+      }
+
+      // 第二步：用户主动抽词卡 -> 词卡滑入 -> 出现第一问
+      function handleDrawWord(pickedWordIdx) {
+        if (state.isBusy || state.view !== "questions" || state.wordDrawn) return;
+        state.isBusy = true;
+        clearAllTimers();
+
+        const wordCard = pickRandomWord();
+        state.wordCard = wordCard;
+        state.wordDrawn = true;
+        el.drawnWordText.textContent = wordCard;
+
+        el.wordFan.classList.add("is-drawing");
+        el.wordSlips.forEach((slip, idx) => {
+          slip.classList.toggle("is-picked", idx === pickedWordIdx);
+          slip.classList.toggle("is-dismissed", idx !== pickedWordIdx);
+        });
+        el.wordDrawPanel.classList.add("is-leaving");
+
+        addTimer(() => {
+          el.wordDrawPanel.classList.add("is-hidden");
+          el.wordDrawPanel.classList.remove("is-ready", "is-leaving");
+          el.wordPlaque.classList.add("is-in");
+
+          el.stepDots.forEach((dot) => dot.classList.remove("is-hidden"));
+          renderCurrentQuestion();
+          el.qaPanel.classList.remove("is-hidden", "is-switching");
+
+          addTimer(() => {
+            el.qaPanel.classList.add("is-ready");
+            state.isBusy = false;
+          }, 220);
+        }, 180);
+      }
+
+      // PASS 礼仪：随时「换一张」（不限次，避开当前图卡，重走先抽图再抽字）
+      function handleSwapCard() {
+        if (state.isBusy || state.view !== "questions") return;
+        state.isBusy = true;
+        clearAllTimers();
+
+        const imgCard = pickImageAvoidLast();
+        state.imageCard = imgCard;
+        state.lastImageId = imgCard.id;
+        resetRoundAnswers();
+        bindDrawnImageUI(imgCard);
+
+        runImageFlipReveal(() => {
+          state.isBusy = false;
+        });
+      }
+
+      /* ======================================================
+         8. Stage 2 默认十问交互逻辑（每问可跳过，回应 ≤ 1.2s，轻点即进下一问）
+         ====================================================== */
+      function updateStepProgress(stepIndex) {
+        el.stepDots.forEach((dot, i) => {
+          dot.classList.toggle("is-current", i === stepIndex);
+          dot.classList.toggle("is-done", i < stepIndex);
+        });
+        el.stepText.textContent = `${stepIndex + 1} / ${TOTAL_QUESTIONS}`;
+        // 仅在第一问显示「换一张」保持界面干净
+        el.btnSwapCard.classList.toggle("is-hidden", stepIndex > 0);
+      }
+
+      function renderCurrentQuestion() {
+        updateStepProgress(state.qStep);
+        el.qaOptions.innerHTML = "";
+        el.btnSkipQuestion.disabled = false;
+
+        // 第 1 问后的轻柔追问：多看这两秒，这种感觉有变化吗？
+        if (state.qStep === 0 && state.inMoodFollowup) {
+          el.qaOptions.classList.remove("qa-options--stacked");
+          el.qaSubBadge.textContent = `刚刚选了「${state.answers.q1}」`;
+          el.qaQuestion.textContent = "多看这两秒，这种感觉有变化吗？";
+          el.qaBottomNote.textContent = "不确定的话也可以直接跳过";
+
+          const followOpts = [
+            { label: "更明朗了", echo: "多看两秒，心里的亮色又多了一点。" },
+            { label: "没变，很稳", echo: `多看一会儿，还是这份「${state.answers.q1}」。` },
+            { label: "稍微沉了点", echo: "多看一会儿，底下浮出了一层安静的念头。" }
+          ];
+          followOpts.forEach((opt) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "qa-option";
+            btn.textContent = opt.label;
+            btn.addEventListener("click", () => handleMoodFollowupAnswer(opt, btn));
+            el.qaOptions.appendChild(btn);
+          });
+          return;
+        }
+
+        const q = getQuestionSpec(state.qStep);
+        el.qaOptions.classList.toggle("qa-options--stacked", Boolean(q.stacked));
+        el.qaSubBadge.textContent = q.badge || "";
+        el.qaQuestion.textContent = q.text;
+        el.qaBottomNote.textContent =
+          state.qStep === 0
+            ? "不用想对错，按第一反应选就行"
+            : "不想答可以直接跳过";
+
+        q.options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "qa-option";
+          btn.textContent = opt.label;
+          btn.addEventListener("click", () => handleMainQuestionAnswer(q, opt, btn));
+          el.qaOptions.appendChild(btn);
+        });
+      }
+
+      function transitionToNextStep(afterStepFn) {
+        el.cardEcho.classList.remove("is-visible");
+        el.qaPanel.classList.add("is-switching");
+        addTimer(() => {
+          afterStepFn();
+          el.qaPanel.classList.remove("is-switching");
+          state.isBusy = false;
+        }, 160);
+      }
+
+      function advanceAfterMainQuestion(qId) {
+        if (qId === "q1" && state.answers.q1 && !state.inMoodFollowup) {
+          transitionToNextStep(() => {
+            state.inMoodFollowup = true;
+            renderCurrentQuestion();
+          });
+          return;
+        }
+
+        state.inMoodFollowup = false;
+        if (state.qStep < TOTAL_QUESTIONS - 1) {
+          transitionToNextStep(() => {
+            state.qStep += 1;
+            renderCurrentQuestion();
+          });
+        } else {
+          el.cardEcho.classList.remove("is-visible");
+          addTimer(() => {
+            enterComposeView();
+            state.isBusy = false;
+          }, 160);
+        }
+      }
+
+      function handleMainQuestionAnswer(q, opt, clickedBtn) {
+        if (state.isBusy) return;
+        state.isBusy = true;
+        el.btnSkipQuestion.disabled = true;
+
+        state.answers[q.id] = opt.label;
+        if (q.id === "q4") {
+          state.answers.q4Key = opt.value || null;
+          el.wordPlaque.classList.toggle("is-lead", opt.value === "word");
+        }
+        if (q.id === "q8") {
+          state.answers.q8Dir = opt.dir || null;
+        }
+
+        const allBtns = Array.from(el.qaOptions.querySelectorAll(".qa-option"));
+        allBtns.forEach((b) => {
+          b.disabled = true;
+          b.classList.toggle("is-selected", b === clickedBtn);
+          b.classList.toggle("is-dimmed", b !== clickedBtn);
+        });
+
+        el.cardEcho.textContent = opt.echo;
+        el.cardEcho.classList.add("is-visible");
+        el.qaBottomNote.textContent = "轻点回应可立刻继续";
+
+        state.pendingAdvance = () => advanceAfterMainQuestion(q.id);
+        // 回应句不阻塞下一问超过 1.2 秒（设定 950ms）
+        addTimer(() => {
+          flushPendingAdvance();
+        }, 950);
+      }
+
+      function handleMoodFollowupAnswer(opt, clickedBtn) {
+        if (state.isBusy) return;
+        state.isBusy = true;
+        el.btnSkipQuestion.disabled = true;
+
+        state.answers.q1Change = opt.label;
+
+        const allBtns = Array.from(el.qaOptions.querySelectorAll(".qa-option"));
+        allBtns.forEach((b) => {
+          b.disabled = true;
+          b.classList.toggle("is-selected", b === clickedBtn);
+          b.classList.toggle("is-dimmed", b !== clickedBtn);
+        });
+
+        el.cardEcho.textContent = opt.echo;
+        el.cardEcho.classList.add("is-visible");
+        el.qaBottomNote.textContent = "轻点回应可立刻继续";
+
+        state.pendingAdvance = () => {
+          state.inMoodFollowup = false;
+          transitionToNextStep(() => {
+            state.qStep = 1;
+            renderCurrentQuestion();
+          });
+        };
+        addTimer(() => {
+          flushPendingAdvance();
+        }, 950);
+      }
+
+      function handleSkipQuestion() {
+        if (state.isBusy || state.view !== "questions") return;
+        state.isBusy = true;
+        clearAllTimers();
+
+        if (state.qStep === 0 && state.inMoodFollowup) {
+          state.answers.q1Change = null;
+          state.inMoodFollowup = false;
+          transitionToNextStep(() => {
+            state.qStep = 1;
+            renderCurrentQuestion();
+          });
+          return;
+        }
+
+        const qKey = `q${state.qStep + 1}`;
+        state.answers[qKey] = null;
+        if (qKey === "q1") {
+          state.answers.q1Change = null;
+          state.inMoodFollowup = false;
+        }
+        if (qKey === "q4") {
+          state.answers.q4Key = null;
+        }
+        if (qKey === "q8") {
+          state.answers.q8Dir = null;
+        }
+
+        if (state.qStep < TOTAL_QUESTIONS - 1) {
+          transitionToNextStep(() => {
+            state.qStep += 1;
+            renderCurrentQuestion();
+          });
+        } else {
+          enterComposeView();
+          state.isBusy = false;
+        }
+      }
+
+      /* ======================================================
+         9. Stage 3 收束页（造句 / 只留一个词）
+         ====================================================== */
+      function enterComposeView() {
+        state.composeMode = "sentence";
+        el.composeThumbImg.src = state.imageCard.image;
+        el.composeThumbImg.alt = "抽到的心象图卡";
+        el.composeWordText.textContent = state.wordCard;
+        el.composeRef.classList.toggle("is-word-first", state.answers.q4Key === "word");
+
+        el.sentenceInput.value = "";
+        el.singleWordInput.value = "";
+        el.charCount.textContent = "0 / 60";
+        el.composeHint.classList.remove("is-shown");
+        syncComposeModeUI();
+        switchView("compose");
+      }
+
+      function syncComposeModeUI() {
+        const isSentence = state.composeMode === "sentence";
+        el.sentenceWrap.classList.toggle("is-hidden", !isSentence);
+        el.singleWordWrap.classList.toggle("is-hidden", isSentence);
+
+        if (isSentence) {
+          el.composeLabel.textContent = `用「${state.wordCard}」造一句话`;
+          el.composeLabel.setAttribute("for", "sentenceInput");
+          el.btnToggleMode.textContent = "造不出来？只留一个词";
+        } else {
+          el.composeLabel.textContent = "只留一个词";
+          el.composeLabel.setAttribute("for", "singleWordInput");
+          el.btnToggleMode.textContent = "还是想造一句话";
+        }
+        el.composeHint.classList.remove("is-shown");
+      }
+
+      function handleToggleComposeMode() {
+        state.composeMode = state.composeMode === "sentence" ? "word" : "sentence";
+        syncComposeModeUI();
+        (state.composeMode === "sentence" ? el.sentenceInput : el.singleWordInput).focus();
+      }
+
+      async function handleGeneratePoster() {
+        if (state.isBusy) return;
+        const raw = state.composeMode === "sentence"
+          ? el.sentenceInput.value
+          : el.singleWordInput.value;
+        const cleaned = raw.trim().replace(/\s+/g, " ");
+
+        if (!cleaned) {
+          el.composeHint.textContent =
+            state.composeMode === "sentence"
+              ? "先留一句话，也可以点左边只留一个词"
+              : "写一个冒出来的词就行";
+          el.composeHint.classList.add("is-shown");
+          (state.composeMode === "sentence" ? el.sentenceInput : el.singleWordInput).focus();
+          return;
+        }
+
+        state.userText = cleaned;
+        state.isBusy = true;
+        el.btnGenerate.disabled = true;
+
+        try {
+          const reading = buildConcreteReading();
+          renderReadingCardUI(reading);
+          const poster = await renderSharePoster(reading);
+          state.poster = poster;
+          el.posterImg.src = poster.dataUrl;
+          switchView("result");
+          el.views.result.scrollTop = 0;
+        } catch (err) {
+          console.error(err);
+          showToast("生成图片时出了点小状况，请再点一次");
+        } finally {
+          state.isBusy = false;
+          el.btnGenerate.disabled = false;
+        }
+      }
+
+      /* ======================================================
+         10. 具体回照解读引擎（串联十问真实选择与用户原话，纯人话照见、不下断言）
+         ====================================================== */
+      function buildConcreteReading() {
+        const a = state.answers;
+        const word = state.wordCard;
+        const userText = state.userText;
+        const isExitWord = state.composeMode === "word";
+
+        // 第一段：入画目光 + 身位 + 生活落点 + 第一眼情绪变化
+        const p1Bits = [];
+        let lead = "看着这张画";
+
+        const focusMap = {
+          "最亮的那处光或色彩": "目光最先落在最亮的光色上",
+          "画面正中显眼的主角": "眼睛先盯住了画面正中的主角",
+          "开阔安静的背景氛围": "最先感受到的是整片开阔安静的氛围",
+          "角落里不起眼的小细节": "别人容易忽略的角落细节反而最先拉住了你"
+        };
+        const posMap = {
+          "我就是画里的主角": "把自己放进了画中主角的位置",
+          "站在旁边静静看着": "习惯先站在旁边静静打量",
+          "刚路过这里，准备往前走": "像刚路过这里、准备迈向下一程",
+          "画里让我想到另一个人": "脑海里先浮出的是另一个人的影子"
+        };
+        const areaMap = {
+          "自己的状态与节奏": "连着的正是自己最近的状态与节奏",
+          "一段在乎的关系": "落点停在一段你在乎的关系里",
+          "工作或学业": "对应的正是手头用心扛着的工作或学业",
+          "对新阶段的期待": "透出你对新阶段的暗暗期待"
+        };
+
+        if (a.q2 && focusMap[a.q2]) lead += `，你${focusMap[a.q2]}`;
+        if (a.q3 && posMap[a.q3]) lead += `，${posMap[a.q3]}`;
+        if (a.q5 && areaMap[a.q5]) {
+          lead += `，${areaMap[a.q5]}`;
+        } else if (a.q5 === "暂时说不清" && !a.q2 && !a.q3) {
+          lead += "，暂时还对不上哪一件具体的事";
+        }
+
+        if (a.q1) {
+          const moodPhrase = {
+            "轻松开心": {
+              "更明朗了": "刚看时觉得轻松开心，多看两秒又更明朗了——心里那块亮堂劲很实在。",
+              "没变，很稳": "第一眼就是轻松开心，多看一会儿依然稳稳的，眼下心里留着一块很松快的地方。",
+              "稍微沉了点": "第一眼觉得轻松开心，多看两秒又沉下来一点——松快之余，也在认真掂量着什么。",
+              "none": "第一眼先冒出来的是轻松开心，整张画对你透着一股好心情。"
+            },
+            "安静踏实": {
+              "更明朗了": "第一眼安静踏实，多看两秒反而越来越亮堂——稳下来之后，好感正在慢慢往外冒。",
+              "没变，很稳": "第一眼就安静踏实，多看一会儿依旧很稳，你心里对眼下的事其实挺有底气。",
+              "稍微沉了点": "原本觉得安静踏实，多看一会儿思绪沉深了些——表面平静，底下其实有事在认真想。",
+              "none": "第一眼是安静踏实的，心里有数、不慌不忙的人才会这样。"
+            },
+            "有点惊喜": {
+              "更明朗了": "第一眼有点惊喜，多看两秒那股亮意更足了——最近好像正盼着一点新鲜变化。",
+              "没变，很稳": "第一眼有点惊喜，多看一会儿这份鲜活感也没退，正好碰中了你心里期待的东西。",
+              "稍微沉了点": "第一眼有点惊喜，多看一会儿静下来了——在新鲜感后面，你也开始想怎么接住它。",
+              "none": "第一眼泛起一点惊喜，往往是心里最直接的好奇与期待。"
+            },
+            "轻轻惆怅": {
+              "更明朗了": "第一眼带点轻轻惆怅，多看两秒却明朗了不少——心里那点放不下，其实正在悄悄松开。",
+              "没变，很稳": "第一眼有点轻轻惆怅，多看一会儿还在，像心里留着几句温柔却没说出口的话。",
+              "稍微沉了点": "第一眼有些轻轻惆怅，多看两秒感觉又深了点——允许自己安静停一会儿，不用硬装轻松。",
+              "none": "第一眼带点轻轻惆怅，里面多半藏着你很在乎的一段心事。"
+            },
+            "有点拿不准": {
+              "更明朗了": "刚看见时有点拿不准，可多看两秒反而明朗了——不用急，很多念头看久一点就会自己浮出来。",
+              "没变，很稳": "多看两秒还是有点拿不准，说明这件事还没到非要下定论的时候，先放着看也挺好。",
+              "稍微沉了点": "一开始有点拿不准，多看两秒心里沉了点，正好借这个停顿把真正的在意看清。",
+              "none": "第一眼有点拿不准也没关系，不急着贴标签本来就是很诚实的反应。"
+            }
+          };
+          const changeKey = a.q1Change && moodPhrase[a.q1] && moodPhrase[a.q1][a.q1Change] ? a.q1Change : "none";
+          const moodLine = (moodPhrase[a.q1] && moodPhrase[a.q1][changeKey]) || `第一眼的感觉是${a.q1}。`;
+          p1Bits.push(`${lead}；${moodLine}`);
+        } else if (lead !== "看着这张画") {
+          p1Bits.push(`${lead}。`);
+        }
+
+        // 第二段：词画交汇 + 想往画里添什么 + 节奏 + 专属独白与下一秒
+        const p2Bits = [];
+        const userMentionedWord = word && userText.includes(word);
+        const addMap = {
+          "多添一缕更暖的阳光": "还想往画里多添一缕更暖的阳光",
+          "多添一个并肩同行的人": "心里也盼着能多一个并肩同行的人",
+          "多添一条通往远方的新路": "还想多添一条通往远方的新路",
+          "什么都不添，现在刚刚好": "而且觉得画面不用多添，现在这样就已经刚刚好"
+        };
+
+        let wordClause = "";
+        if (a.q4Key === "apart") {
+          if (userMentionedWord) {
+            wordClause = `前面觉得「${word}」和画面一时不太搭，最后写下来却还是绕回了「${userText}」——这个词其实一直在你心里打转`;
+          } else {
+            wordClause = `你先把「${word}」搁在了旁边，不硬凑也好，画面本身已经替你把感受递出来了`;
+          }
+        } else if (a.q4Key === "word") {
+          wordClause = `把「${word}」放进画里时，是这个词先戳中了你，说明你最近脑子里反复转的正是这层念头`;
+        } else if (a.q4Key === "pic") {
+          wordClause = `你是先被画面里的气氛接住，再借「${word}」给这份感受轻轻落了个点`;
+        } else if (a.q4Key === "both") {
+          wordClause = `「${word}」放进画里刚好对上了拍子，像一瞬间替你拼出了此刻的心境`;
+        }
+
+        if (wordClause && a.q6 && addMap[a.q6]) {
+          p2Bits.push(`${wordClause}，${addMap[a.q6]}。`);
+        } else if (wordClause) {
+          p2Bits.push(`${wordClause}。`);
+        } else if (a.q6 && addMap[a.q6]) {
+          p2Bits.push(`看着这张画，你${addMap[a.q6]}。`);
+        }
+
+        const hasQ7 = Boolean(a.q7);
+        const q7Real = hasQ7 && a.q7 !== "它什么都不说";
+        const hasQ8 = Boolean(a.q8);
+        const dir = a.q8Dir; // "open" | "still" | "away" | "back"
+        const q7Inline = q7Real ? a.q7.replace(/。(?=」$)/, "") : "";
+        const q7Clause = q7Real ? `，仿佛画里正轻轻说着${q7Inline}` : (hasQ7 ? "，画面安静得什么也没说" : "");
+
+        if (a.q9 && hasQ8) {
+          if (a.q9 === "稳稳慢慢调") {
+            p2Bits.push(
+              dir === "open"
+                ? `眼下你选了「稳稳慢慢调」，下一秒画面「${a.q8}」${q7Clause}——不用急着翻天覆地，按自己的步子走就已经在越走越亮。`
+                : `你选了「稳稳慢慢调」，下一秒画面「${a.q8}」${q7Clause}，给自己留足了边走边调的松弛余地。`
+            );
+          } else if (a.q9 === "干脆换个新样") {
+            p2Bits.push(
+              dir === "open" || dir === "away"
+                ? `你想「干脆换个新样」，下一秒画面也「${a.q8}」${q7Clause}——心里已经蓄够了往前迈开步子的爽快劲。`
+                : `心里想「干脆换个新样」，下一秒画面却先「${a.q8}」${q7Clause}——念头很果断，落手前也懂得先稳一拍看清。`
+            );
+          } else if (a.q9 === "先歇口气不动") {
+            p2Bits.push(
+              dir === "still" || dir === "back"
+                ? `你选了「先歇口气不动」，下一秒也停在「${a.q8}」${q7Clause}——歇一歇不是停滞，是先把好状态养回来。`
+                : `虽然选了「先歇口气不动」，下一秒画面却悄悄「${a.q8}」${q7Clause}——哪怕你先放松下来，事情本身也在往明朗处走。`
+            );
+          } else if (a.q9 === "清空重新开始") {
+            p2Bits.push(
+              dir === "open" || dir === "away"
+                ? `你想「清空重新开始」，下一秒画面也「${a.q8}」${q7Clause}——把旧包袱抖落掉，轻装往前走会比想象中轻松。`
+                : `你想「清空重新开始」，下一秒画面却「${a.q8}」${q7Clause}——想翻篇是真的，但也允许自己温柔地和过去道个别再出发。`
+            );
+          }
+        } else if (a.q9) {
+          const pacePlain = {
+            "稳稳慢慢调": "眼下你想「稳稳慢慢调」，不急不躁按自己的节奏来就最舒服。",
+            "干脆换个新样": "你想「干脆换个新样」，心里已经准备好迎接一点清爽的变化。",
+            "先歇口气不动": "你选了「先歇口气不动」，先把自己照顾舒服，就是眼下最好的安排。",
+            "清空重新开始": "你想「清空重新开始」，放下旧包袱轻装上阵，新的一页归你自己写。"
+          };
+          let line = pacePlain[a.q9] || "";
+          if (q7Real) line += `画里那句${a.q7}，正好替你把心意说了出来。`;
+          if (line) p2Bits.push(line);
+        } else if (hasQ7 || hasQ8) {
+          if (q7Real && hasQ8) {
+            p2Bits.push(`你让画面开口说了${a.q7}，下一秒则是「${a.q8}」——这两处合在一起，正是你此刻最真实的心境走向。`);
+          } else if (q7Real) {
+            p2Bits.push(`你替画面选的第一句话是${a.q7}，这句其实正是你自己此刻最想听见的。`);
+          } else if (hasQ8) {
+            p2Bits.push(`在你的想象里，下一秒画面「${a.q8}」，心里已经在悄悄往那个方向靠了。`);
+          }
+        }
+
+        // 第三段：想带走的能量 + 落回用户自己的原话 / 出口词
+        const giftMap = {
+          "带走这份松弛感": "带走这份松弛感",
+          "带走一点出发的勇气": "带走一点出发的勇气",
+          "带走一份清醒和笃定": "带走一份清醒和笃定",
+          "带走对自己的温柔": "带走对自己的温柔"
+        };
+        const giftPrefix = a.q10 && giftMap[a.q10] ? `离开这张画前，你想顺手${giftMap[a.q10]}，` : "";
+        let p3;
+        if (isExitWord) {
+          p3 = `${giftPrefix}${giftPrefix ? "也" : "最后你"}只给自己留下了「${userText}」作为出口。这几天遇到拿不准的小事，先朝「${userText}」这边选一次就够了。`;
+        } else {
+          p3 = `${giftPrefix}${giftPrefix ? "也" : "你最后"}给自己留下了「${userText}」。把这句当成这一阵的尺子——接下来做选择前，拿它照一下就清楚了。`;
+        }
+
+        const paragraphs = [];
+        if (p1Bits.length > 0) paragraphs.push(p1Bits.join(""));
+        if (p2Bits.length > 0) paragraphs.push(p2Bits.join(""));
+        paragraphs.push(p3);
+
+        return { paragraphs };
+      }
+
+      function renderReadingCardUI(reading) {
+        el.readingPairTag.textContent = `词卡 · ${state.wordCard}`;
+        el.readingBody.innerHTML = "";
+        reading.paragraphs.forEach((text, idx) => {
+          const p = document.createElement("p");
+          p.className = "reading-box__p" + (idx === reading.paragraphs.length - 1 ? " reading-box__p--closing" : "");
+          p.textContent = text;
+          el.readingBody.appendChild(p);
+        });
+      }
+
+      /* ======================================================
+         11. Canvas 高清分享图合成（1080 × 1760 PNG）
+         ====================================================== */
+      function loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function drawStar4(ctx, cx, cy, outerR, innerR, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / 4 - Math.PI / 2;
+          const px = cx + Math.cos(angle) * r;
+          const py = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function wrapChineseText(ctx, text, maxWidth) {
+        const noStart = new Set(["，", "。", "！", "？", "、", "；", "：", "）", "》", "”", "’", "」", "』", ",", ".", "!", "?", ";", ":", "·"]);
+        const lines = [];
+        let current = "";
+        for (const ch of Array.from(text)) {
+          const test = current + ch;
+          if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+            if (noStart.has(ch)) {
+              lines.push(test);
+              current = "";
+            } else {
+              lines.push(current);
+              current = ch;
+            }
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function drawSpacedText(ctx, text, x, y, spacing, align) {
+        const chars = Array.from(text);
+        const widths = chars.map((c) => ctx.measureText(c).width);
+        const totalWidth =
+          widths.reduce((sum, w) => sum + w, 0) + spacing * Math.max(0, chars.length - 1);
+        let startX = x;
+        if (align === "center") startX = x - totalWidth / 2;
+        else if (align === "right") startX = x - totalWidth;
+
+        ctx.save();
+        ctx.textAlign = "left";
+        let curX = startX;
+        for (let i = 0; i < chars.length; i++) {
+          ctx.fillText(chars[i], curX, y);
+          curX += widths[i] + spacing;
+        }
+        ctx.restore();
+      }
+
+      async function renderSharePoster(reading) {
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise((r) => setTimeout(r, 600))
+          ]);
+        }
+
+        const W = 1080;
+        const H = 1920;
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        const serifStack = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif';
+        const sansStack = '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+
+        // 1. 深墨底 + 羽化玉色光晕
+        const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+        baseGrad.addColorStop(0, "#050907");
+        baseGrad.addColorStop(0.42, "#0a130e");
+        baseGrad.addColorStop(1, "#060a08");
+        ctx.fillStyle = baseGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        const halo1 = ctx.createRadialGradient(W * 0.5, H * 0.30, 40, W * 0.5, H * 0.30, 560);
+        halo1.addColorStop(0, "rgba(95, 130, 99, 0.28)");
+        halo1.addColorStop(0.52, "rgba(77, 107, 79, 0.12)");
+        halo1.addColorStop(1, "rgba(6, 10, 8, 0)");
+        ctx.fillStyle = halo1;
+        ctx.fillRect(0, 0, W, H);
+
+        const halo2 = ctx.createRadialGradient(W * 0.5, H * 0.90, 20, W * 0.5, H * 0.90, 480);
+        halo2.addColorStop(0, "rgba(77, 107, 79, 0.16)");
+        halo2.addColorStop(1, "rgba(6, 10, 8, 0)");
+        ctx.fillStyle = halo2;
+        ctx.fillRect(0, 0, W, H);
+
+        // 右上细金圆弧
+        ctx.save();
+        ctx.strokeStyle = "rgba(214, 190, 138, 0.24)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(W * 0.78, H * 0.14, 286, -Math.PI * 0.72, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.restore();
+
+        // 稀疏金墨尘点
+        [
+          [116, 148, 2.2, 0.48], [948, 174, 2.4, 0.44], [148, 480, 1.8, 0.36],
+          [944, 520, 2.0, 0.40], [112, 1320, 2.2, 0.40], [964, 1360, 1.8, 0.38],
+          [210, 1760, 1.8, 0.34], [860, 1745, 2.0, 0.36]
+        ].forEach(([x, y, r, a]) => {
+          ctx.fillStyle = `rgba(229, 211, 163, ${a})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // 2. 双层细金外框
+        ctx.strokeStyle = "rgba(212, 189, 138, 0.38)";
+        ctx.lineWidth = 1.6;
+        drawRoundedRect(ctx, 42, 42, W - 84, H - 84, 18);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(212, 189, 138, 0.18)";
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, 56, 56, W - 112, H - 112, 12);
+        ctx.stroke();
+
+        // 3. 顶部标题「心象卡」+ 细金星芒线
+        ctx.fillStyle = "#efe6d0";
+        ctx.font = `500 32px ${serifStack}`;
+        ctx.textBaseline = "middle";
+        drawSpacedText(ctx, "心象卡", W / 2, 102, 12, "center");
+
+        const lineGradL = ctx.createLinearGradient(250, 0, 504, 0);
+        lineGradL.addColorStop(0, "rgba(212, 189, 138, 0)");
+        lineGradL.addColorStop(1, "rgba(212, 189, 138, 0.60)");
+        ctx.strokeStyle = lineGradL;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(250, 138);
+        ctx.lineTo(506, 138);
+        ctx.stroke();
+
+        const lineGradR = ctx.createLinearGradient(574, 0, 830, 0);
+        lineGradR.addColorStop(0, "rgba(212, 189, 138, 0.60)");
+        lineGradR.addColorStop(1, "rgba(212, 189, 138, 0)");
+        ctx.strokeStyle = lineGradR;
+        ctx.beginPath();
+        ctx.moveTo(574, 138);
+        ctx.lineTo(830, 138);
+        ctx.stroke();
+        drawStar4(ctx, W / 2, 138, 9, 2.5, "#e5d3a3");
+
+        // 4. 图卡 + 词卡（按 Q4 是否词更戳心决定叠放顺序；字号保持 36px，确保出口词字号最大）
+        const wordFirst = state.answers.q4Key === "word";
+        const artW = 680;
+        const artH = 740;
+        const artX = (W - artW) / 2;
+        const artY = wordFirst ? 268 : 172;
+
+        const drawWordPlaque = (centerY) => {
+          ctx.save();
+          ctx.font = `500 36px ${serifStack}`;
+          const wordText = state.wordCard;
+          const charCount = Array.from(wordText).length;
+          const spacing = charCount >= 4 ? 7 : 12;
+          const rawWidth = Array.from(wordText).reduce((s, c) => s + ctx.measureText(c).width, 0)
+            + spacing * Math.max(0, charCount - 1);
+          const pillW = Math.max(196, rawWidth + 92);
+          const pillH = 74;
+          const pillX = (W - pillW) / 2;
+          const pillY = centerY - pillH / 2;
+
+          const pGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+          pGrad.addColorStop(0, "#2f4a36");
+          pGrad.addColorStop(1, "#18281e");
+          drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 12);
+          ctx.fillStyle = pGrad;
+          ctx.shadowColor = "rgba(0, 0, 0, 0.56)";
+          ctx.shadowBlur = 22;
+          ctx.shadowOffsetY = 8;
+          ctx.fill();
+          ctx.shadowColor = "transparent";
+
+          ctx.strokeStyle = "rgba(222, 200, 148, 0.72)";
+          ctx.lineWidth = 1.5;
+          drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 12);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(222, 200, 148, 0.24)";
+          ctx.lineWidth = 1;
+          drawRoundedRect(ctx, pillX + 6, pillY + 6, pillW - 12, pillH - 12, 8);
+          ctx.stroke();
+
+          ctx.fillStyle = "#f4ebd5";
+          ctx.textBaseline = "middle";
+          drawSpacedText(ctx, wordText, W / 2, centerY + 2, spacing, "center");
+          ctx.restore();
+        };
+
+        const artImg = await loadImage(state.imageCard.image);
+
+        ctx.save();
+        ctx.shadowColor = "rgba(95, 130, 99, 0.34)";
+        ctx.shadowBlur = 44;
+        drawRoundedRect(ctx, artX, artY, artW, artH, 18);
+        ctx.fillStyle = "#0b140f";
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        drawRoundedRect(ctx, artX, artY, artW, artH, 18);
+        ctx.clip();
+
+        const imgRatio = artImg.width / artImg.height;
+        const boxRatio = artW / artH;
+        let sx = 0, sy = 0, sw = artImg.width, sh = artImg.height;
+        if (imgRatio > boxRatio) {
+          sw = artImg.height * boxRatio;
+          sx = (artImg.width - sw) / 2;
+        } else {
+          sh = artImg.width / boxRatio;
+          sy = (artImg.height - sh) / 2;
+        }
+        ctx.drawImage(artImg, sx, sy, sw, sh, artX, artY, artW, artH);
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(218, 196, 146, 0.56)";
+        ctx.lineWidth = 1.8;
+        drawRoundedRect(ctx, artX, artY, artW, artH, 18);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(218, 196, 146, 0.22)";
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, artX + 11, artY + 11, artW - 22, artH - 22, 11);
+        ctx.stroke();
+
+        if (wordFirst) {
+          drawWordPlaque(208);
+        } else {
+          drawWordPlaque(artY + artH - 4);
+        }
+
+        // 5. 下半区内容块：出口词/造句（最大字号）+ 具体回照正文（不再堆抽象碎片标签）
+        const contentTop = wordFirst ? artY + artH + 34 : artY + artH + 62;
+        const footerDividerY = 1742;
+        const leftX = 112;
+        const maxContentW = 856;
+
+        const userCharsLen = Array.from(state.userText).length;
+        const isExitWord = state.composeMode === "word";
+
+        let mainFontSize;
+        let mainLines = [];
+        let mainLineHeight;
+
+        if (isExitWord) {
+          mainFontSize = userCharsLen <= 4 ? 74 : userCharsLen <= 8 ? 62 : 52;
+          mainLineHeight = Math.round(mainFontSize * 1.24);
+          mainLines = [`「 ${state.userText} 」`];
+        } else {
+          mainFontSize = userCharsLen <= 15 ? 46 : userCharsLen <= 32 ? 42 : 38;
+          mainLineHeight = Math.round(mainFontSize * 1.50);
+          ctx.font = `500 ${mainFontSize}px ${serifStack}`;
+          mainLines = wrapChineseText(ctx, state.userText, maxContentW - 26);
+        }
+
+        const availH = footerDividerY - contentTop;
+        const mainBlockH = mainLines.length * mainLineHeight;
+
+        // 动态适配正文字号（26px -> 20px）确保 2-3 段十问具体回照在所有长度下都疏朗不溢出
+        let bodyFontSize = 26;
+        let bodyLineH = 42;
+        let paraGap = 20;
+        let wrappedParas = [];
+        let totalBlockH = 0;
+
+        for (const trySize of [26, 24, 22, 20]) {
+          bodyFontSize = trySize;
+          bodyLineH = Math.round(trySize * 1.58);
+          paraGap = trySize >= 24 ? 18 : 14;
+          ctx.font = `400 ${bodyFontSize}px ${sansStack}`;
+          wrappedParas = reading.paragraphs.map((p) => wrapChineseText(ctx, p, maxContentW));
+          const bodyLinesTotal = wrappedParas.reduce((s, arr) => s + arr.length, 0);
+          const bodyH = bodyLinesTotal * bodyLineH + Math.max(0, wrappedParas.length - 1) * paraGap;
+          totalBlockH = mainBlockH + 30 + bodyH;
+          if (totalBlockH <= availH - 22) break;
+        }
+
+        let curY = contentTop + Math.max(10, (availH - totalBlockH) / 2);
+
+        // 5a. 绘制用户出口词 / 造句
+        ctx.save();
+        ctx.font = `500 ${mainFontSize}px ${serifStack}`;
+        ctx.fillStyle = "#f4ecd8";
+        ctx.textBaseline = "middle";
+
+        if (isExitWord) {
+          drawSpacedText(ctx, mainLines[0], leftX - 10, curY + mainLineHeight / 2, 6, "left");
+        } else {
+          ctx.strokeStyle = "rgba(95, 130, 99, 0.82)";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(leftX, curY + mainLineHeight * 0.22);
+          ctx.lineTo(leftX, curY + mainBlockH - mainLineHeight * 0.22);
+          ctx.stroke();
+
+          ctx.textAlign = "left";
+          mainLines.forEach((line, idx) => {
+            ctx.fillText(line, leftX + 24, curY + idx * mainLineHeight + mainLineHeight / 2);
+          });
+        }
+        ctx.restore();
+        curY += mainBlockH + 34;
+
+        // 5b. 绘制具体回照段落
+        wrappedParas.forEach((lines, pIdx) => {
+          const isClosing = pIdx === wrappedParas.length - 1;
+          ctx.save();
+          ctx.font = isClosing ? `400 ${bodyFontSize}px ${serifStack}` : `400 ${bodyFontSize}px ${sansStack}`;
+          ctx.fillStyle = isClosing ? "#ebe3cf" : "#c4d0bf";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          lines.forEach((line, lIdx) => {
+            ctx.fillText(line, leftX, curY + lIdx * bodyLineH + bodyLineH / 2);
+          });
+          ctx.restore();
+          curY += lines.length * bodyLineH + paraGap;
+        });
+
+        // 6. 底部评论区接龙模板 + 合规小字
+        ctx.save();
+        const footGrad = ctx.createLinearGradient(110, 0, W - 110, 0);
+        footGrad.addColorStop(0, "rgba(212, 189, 138, 0)");
+        footGrad.addColorStop(0.5, "rgba(212, 189, 138, 0.34)");
+        footGrad.addColorStop(1, "rgba(212, 189, 138, 0)");
+        ctx.strokeStyle = footGrad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(110, footerDividerY);
+        ctx.lineTo(W - 110, footerDividerY);
+        ctx.stroke();
+
+        const chainLine = `我抽到的是这张画 + 『${state.wordCard}』，你呢？`;
+        ctx.font = `400 24px ${serifStack}`;
+        ctx.fillStyle = "#d2c6a6";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(chainLine, W / 2, footerDividerY + 44);
+
+        ctx.font = `400 18px ${sansStack}`;
+        ctx.fillStyle = "rgba(156, 170, 152, 0.54)";
+        ctx.fillText("娱乐向自我探索，不是占卜，也不是心理治疗。", W / 2, footerDividerY + 84);
+        ctx.restore();
+
+        const dataUrl = canvas.toDataURL("image/png");
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        return { dataUrl, blob };
+      }
+
+      /* ======================================================
+         12. Stage 4 结果页保存、再抽一张
+         ====================================================== */
+      function handleSaveImage() {
+        if (!state.poster || !state.poster.dataUrl) return;
+        const filename = `心象卡-${state.wordCard}.png`;
+
+        try {
+          const link = document.createElement("a");
+          if (state.poster.blob) {
+            const url = URL.createObjectURL(state.poster.blob);
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+          } else {
+            link.href = state.poster.dataUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          }
+          showToast("图片已保存，手机端也可长按卡片保存");
+        } catch (err) {
+          showToast("请长按卡片图片保存到相册");
+        }
+      }
+
+      function handleRedraw() {
+        if (state.isBusy) return;
+        clearAllTimers();
+
+        el.fanDeck.classList.remove("is-drawing");
+        el.drawFooter.classList.remove("is-fading");
+        el.fanAuraFlow.classList.remove("is-surging", "is-tracking");
+        el.fanAuraFlow.style.transform = FAN_AURA_TRANSFORMS[2];
+        state.activeFanIdx = 2;
+        el.fanCards.forEach((btn, i) => {
+          btn.classList.remove("is-picked", "is-dismissed");
+          btn.classList.toggle("is-active-fan", i === 2);
+          const sheen = btn.querySelector(".card-sheen");
+          if (sheen) sheen.classList.remove("is-sweeping");
+        });
+
+        el.revealHalo.classList.remove("is-burst");
+        el.flipCard.classList.remove("is-flipped", "is-animating");
+        el.wordPlaque.classList.remove("is-in", "is-lead");
+        el.cardEcho.classList.remove("is-visible");
+        el.qaPanel.classList.remove("is-ready", "is-switching");
+        resetRoundAnswers();
+
+        switchView("draw");
+      }
+
+      /* ======================================================
+         13. 事件绑定与启动
+         ====================================================== */
+      hydrateCardBacks();
+
+      el.fanCards.forEach((btn) => {
+        const idx = Number(btn.dataset.idx);
+        btn.addEventListener("pointerenter", () => setActiveFanCard(idx, true));
+        btn.addEventListener("focus", () => setActiveFanCard(idx, true));
+        btn.addEventListener("click", () => startDraw(idx));
+      });
+
+      // 移动端手指在扇形牌阵上轻滑时，光晕随指尖在牌间流转
+      function trackFanPoint(clientX, clientY) {
+        if (state.isBusy || state.view !== "draw") return;
+        const target = document.elementFromPoint(clientX, clientY);
+        const cardBtn = target && target.closest && target.closest(".fan-card");
+        if (cardBtn) {
+          setActiveFanCard(Number(cardBtn.dataset.idx), true);
+        }
+      }
+
+      el.fanDeck.addEventListener("pointermove", (e) => {
+        trackFanPoint(e.clientX, e.clientY);
+      });
+
+      el.fanDeck.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches[0]) {
+          trackFanPoint(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      el.fanDeck.addEventListener("pointerleave", () => {
+        if (state.isBusy || state.view !== "draw") return;
+        setActiveFanCard(2, false);
+        el.fanAuraFlow.classList.remove("is-tracking");
+      });
+
+      el.btnDraw.addEventListener("click", () => {
+        startDraw(state.activeFanIdx);
+      });
+
+      el.wordSlips.forEach((slip) => {
+        const widx = Number(slip.dataset.widx);
+        slip.addEventListener("pointerenter", () => setActiveWordSlip(widx));
+        slip.addEventListener("focus", () => setActiveWordSlip(widx));
+        slip.addEventListener("click", () => handleDrawWord(widx));
+      });
+
+      el.wordFan.addEventListener("pointerleave", () => {
+        setActiveWordSlip(1);
+      });
+
+      el.btnDrawWord.addEventListener("click", () => {
+        handleDrawWord(1);
+      });
+
+      el.btnSwapCard.addEventListener("click", handleSwapCard);
+      el.btnSkipQuestion.addEventListener("click", handleSkipQuestion);
+      el.cardEcho.addEventListener("click", flushPendingAdvance);
+
+      el.sentenceInput.addEventListener("input", () => {
+        const count = Array.from(el.sentenceInput.value).length;
+        el.charCount.textContent = `${count} / 60`;
+        if (count > 0) el.composeHint.classList.remove("is-shown");
+      });
+
+      el.singleWordInput.addEventListener("input", () => {
+        if (el.singleWordInput.value.trim()) {
+          el.composeHint.classList.remove("is-shown");
+        }
+      });
+
+      el.singleWordInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleGeneratePoster();
+        }
+      });
+
+      el.btnToggleMode.addEventListener("click", handleToggleComposeMode);
+      el.btnGenerate.addEventListener("click", handleGeneratePoster);
+      el.btnSave.addEventListener("click", handleSaveImage);
+      el.btnRedraw.addEventListener("click", handleRedraw);
+    })();
+  </script>
+</body>
+</html>
